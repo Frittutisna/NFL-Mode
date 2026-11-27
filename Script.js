@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AMQ NFL Mode
 // @namespace    https://github.com/Frittutisna
-// @version      3-rc.1.1
+// @version      4.0.0-beta
 // @description  Script to track NFL Mode on AMQ
 // @author       Frittutisna
 // @match        https://*.animemusicquiz.com/*
@@ -20,6 +20,7 @@
         hostId              : -1,
         teamNames           : {away: "Away", home: "Home"},
         captains            : [1, 5],
+        viceCaptains        : [2, 6],
         isSwapped           : false,
         knockout            : false,
         isTest              : false,
@@ -48,6 +49,9 @@
         isActive        : false,
         songNumber      : 0,
         scores          : {away: 0, home: 0},
+        pushes          : {away: 3, home: 3},
+        pushActive      : false,
+        canPush         : false,
         possession      : 'away',
         history         : [],
         period          : 'REGULATION',
@@ -61,38 +65,37 @@
         captainMultiplier   : 2,
         awaySlots           : [1, 2, 3, 4],
         homeSlots           : [5, 6, 7, 8],
-        opsRelativeIndices  : [0, 1],
-        dpsRelativeIndices  : [2, 3],
-        posNames            : ["T1", "T4", "T2", "T3"]
+        opsRelativeIndices  : [0, 3],
+        dpsRelativeIndices  : [1, 2],
+        posNames            : ["T1", "T2", "T3", "T4"]
     };
 
     const TERMS = {
         "away"              : `The team listed first on Challonge. They have possession on Songs 1 and ${config.lengths.reg + 1}`,
         "home"              : `The team listed second on Challonge. They have possession on Song ${config.lengths.reg / 2 + 1}`,
-        "possession"        : `The state of being the Attacking Team. Generally swaps after every song unless after an Onside Kick or before Song ${config.lengths.reg / 2 + 1}`,
+        "possession"        : `The state of being the Attacking Team. Swaps after every song except before Song ${config.lengths.reg / 2 + 1}`,
         "attacking"         : "The team currently with Possession. Their main role is to score points",
         "defending"         : "The team currently without Possession. Their main role is to prevent the other team from scoring",
-        "op"                : "Offensive Player (Slots 1, 2, 5, and 6). Their main role is to score points when their team has possession",
-        "dp"                : "Defensive Player (Slots 3, 4, 7, and 8). Their main role is to prevent the other team from scoring when their team doesn't have possession",
-        "captain"           : "The player with the highest Watched Elo in the team. Their correct guesses count double for (T)DIFF calculations",
-        "tdiff"             : "Total Difference. Calculated by subtracting the Defending Team's total score from the Attacking Team's total score, counting everyone. Checked first before checking DIFF",
-        "diff"              : "Difference. Calculated by subtracting Defending DPs' score from Attacking OPs' score. Checked only if TDIFF is inconclusive (between -3 and 3)",
-        "onside kick"       : `TDIFF ≥ 4. Attacking Team gets 7 points and keeps possession. Wins the game if it happens on Song ${config.lengths.reg + 1}`,
-        "house call"        : `TDIFF ≤ -4. Defending Team gets 7 points. Possession swaps. Wins the game if it happens on Song ${config.lengths.reg + 1}`,
-        "td + 2pc"          : "DIFF ≥ 3. Attacking Team gets 8 points. Possession swaps",
-        "touchdown"         : "DIFF = 2. Attacking Team gets 7 points. Possession swaps",
-        "field goal"        : "DIFF = 1. Attacking Team gets 3 points. Possession swaps",
-        "rouge"             : "DIFF = 0 or -1, and exactly 1 team got it right. That team gets 1 point. Possession swaps",
-        "punt"              : "DIFF = 0 or -1, and either both or neither got it right. No points awarded. Possession swaps",
-        "safety"            : "DIFF = -2. Defending Team gets 2 points. Possession swaps",
-        "pick six"          : "DIFF = -3. Defending Team gets 6 points. Possession swaps",
+        "op"                : "Offensive Player (Slots 1, 4, 5, and 8). Their main role is to score points when their team has possession",
+        "dp"                : "Defensive Player (Slots 2, 3, 6, and 7). Their main role is to prevent the other team from scoring when their team doesn't have possession",
+        "captain"           : "The player with the highest Watched Elo in the team (Slots 1 and 5). Counts double and can call a Push",
+        "vice-captain"      : "The player with the second-highest Watched Elo in the team (Slots 2 and 6). Counts double",
+        "push"              : "Called by a Captain during a Regulation song (3 per game). Everyone joins the play and scoring shifts to TD + 2PC, Touchdown, Punt, or Defensive TD",
+        "diff"              : "Difference. Subtract Defending DPs' score from Attacking OPs' score (or total team scores during a Push)",
+        "td + 2pc"          : "DIFF > 2. Attacking Team gets 8 points",
+        "touchdown"         : "DIFF = 2 (1 or 2 on Push). Attacking Team gets 7 points",
+        "field goal"        : "DIFF = 1 (Non-Push only). Attacking Team gets 3 points",
+        "rouge"             : "DIFF = 0 or -1 (Non-Push only), and exactly 1 team got it right. That team gets 1 point",
+        "punt"              : "DIFF = 0 or -1 (Non-Push) or DIFF = 0 (Push) when no Rouge applies. No points awarded",
+        "safety"            : "DIFF = -2 (Non-Push only). Defending Team gets 2 points",
+        "defensive td"      : "DIFF = -3 (< 0 on Push). Defending Team gets 7 points. Wins the game if it happens on Song 21",
         "mercy rule"        : "Ends the game early if the trailing team cannot mathematically catch up with the songs remaining",
         "regulation"        : `Songs 1-${config.lengths.reg}. Away gets possession on Song 1, Home gets possession on Song ${config.lengths.reg / 2 + 1}`,
         "overtime"          : `Songs ${config.lengths.reg + 1}-${config.lengths.reg + config.lengths.ot}. Played if tied after Regulation, Away gets first possession`,
-        "sudden death"      : `If Song ${config.lengths.reg + 1} results in an Onside Kick or a House Call, the game ends immediately`,
+        "sudden death"      : `Overtime ends after a Defensive TD on Song ${config.lengths.reg + 1}, or whenever a team leads after Song ${config.lengths.reg + 2}`,
         "knockout"          : "A game where a winner must be decided via Tiebreakers if tied after Overtime",
-        "tiebreaker"        : "Weighted Total, Captains, T2s, T3s, Defending",
-        "weighted total"    : "First tiebreaker used after Knockout Overtime; checks total team correct counting Captains twice",
+        "tiebreaker"        : "Weighted Total, Captains, Vice-Captains, T3s, Defending",
+        "weighted total"    : "First tiebreaker used after Knockout Overtime; checks total team correct counting Captains and Vice-Captains twice",
     };
 
     const COMMAND_DESCRIPTIONS = {
@@ -104,6 +107,7 @@
         "playercard"        : "Show link to the Player Card",
         "examplecard"       : "Show link to the Example Card",
         "howTo"             : "Show the step-by-step setup tutorial",
+        "push"              : "Call a Push for the current song (Captains only, 3 per Regulation)",
         "resetEverything"   : "Hard reset: Wipe all settings, series history, and teams to default",
         "resetGame"         : "Wipe current Game progress and stop tracker",
         "resetSeries"       : "Wipe all series history and reset to Game 1",
@@ -194,23 +198,22 @@
 
             const playerRowH    = 60;
             const playerDrawH   = playerRowH - gap;
-            const pBoxW         = (nameW - gap) / 2;
+            const pushBoxW      = (nameW - (gap * 2)) / 3;
+            const topPushY      = nameBoxH      + halfGap;
+            const botPushY      = centerLine    + halfGap;
 
-            const topPlayerY = nameBoxH     + halfGap;
-            const botPlayerY = centerLine   + halfGap;
-
-            const drawPlayerBox = (name, isT1, x, y, color) => {
-                ctx.fillStyle = color;
-                ctx.fillRect(x, y, pBoxW, playerDrawH);
-                let display = name;
-                if (isT1) display = "★ " + display;
-                drawText(display, x + pBoxW / 2, y + playerDrawH / 2, 30, cWhite, 'center', 'normal');
+            const drawPushBoxes = (pushesLeft, y, teamColor) => {
+                for (let i = 0; i < 3; i++) {
+                    const x     = i * (pushBoxW + gap);
+                    const hasP  = i < pushesLeft;
+                    ctx.fillStyle = hasP ? teamColor : cBlack;
+                    ctx.fillRect(x, y, pushBoxW, playerDrawH);
+                    if (hasP) drawText("P", x + pushBoxW / 2, y + playerDrawH / 2, 35, cWhite, 'center', 'bold');
+                }
             };
 
-            drawPlayerBox(data.topPlayers[0].name, data.topPlayers[0].isT1, 0,              topPlayerY, cBlue);
-            drawPlayerBox(data.topPlayers[1].name, data.topPlayers[1].isT1, pBoxW + gap,    topPlayerY, cBlue);
-            drawPlayerBox(data.botPlayers[0].name, data.botPlayers[0].isT1, 0,              botPlayerY, cOrange);
-            drawPlayerBox(data.botPlayers[1].name, data.botPlayers[1].isT1, pBoxW + gap,    botPlayerY, cOrange);
+            drawPushBoxes(data.awayPushes, topPushY, cBlue);
+            drawPushBoxes(data.homePushes, botPushY, cOrange);
 
             const scoreX = nameW + gap;
             const scoreH = centerLine;
@@ -472,6 +475,9 @@
         match.isActive          = false;
         match.songNumber        = 0;
         match.scores            = {away: 0, home: 0};
+        match.pushes            = {away: 3, home: 3};
+        match.pushActive        = false;
+        match.canPush           = false;
         match.possession        = 'away';
         match.history           = [];
         match.period            = 'REGULATION';
@@ -627,19 +633,6 @@
         chatMessage(`Game ${config.gameNumber}: ${getCleanTeamName('away')} @ ${getCleanTeamName('home')} is close to kick-off!`);
     };
 
-    const outcomesList = [
-        {name: "TD + 2PC",      swing: 8},
-        {name: "Onside Kick",   swing: 7},
-        {name: "Touchdown",     swing: 7},
-        {name: "Field Goal",    swing: 3},
-        {name: "Rouge",         swing: 1},
-        {name: "Punt",          swing: 0},
-        {name: "Rouge",         swing: -1},
-        {name: "Safety",        swing: -2},
-        {name: "Pick Six",      swing: -6},
-        {name: "House Call",    swing: -7}
-    ];
-
     const WIN_PROBS = [
         {name: "Punt",              prob: 0.31, pts: 0,     keep: false},
         {name: "Field Goal",        prob: 0.19, pts: 3,     keep: false},
@@ -647,10 +640,8 @@
         {name: "Offensive Rouge",   prob: 0.07, pts: 1,     keep: false},
         {name: "Defensive Rouge",   prob: 0.07, pts: -1,    keep: false},
         {name: "Safety",            prob: 0.07, pts: -2,    keep: false},
-        {name: "House Call",        prob: 0.04, pts: -7,    keep: false},
-        {name: "Onside Kick",       prob: 0.03, pts: 7,     keep: true},
-        {name: "TD + 2PC",          prob: 0.03, pts: 8,     keep: false},
-        {name: "Pick Six",          prob: 0.02, pts: -6,    keep: false}
+        {name: "Defensive TD",      prob: 0.06, pts: -7,    keep: false},
+        {name: "TD + 2PC",          prob: 0.06, pts: 8,     keep: false}
     ];
 
     const memoProb = new Map();
@@ -713,10 +704,10 @@
                     const isCorrect = arr[idx] === 1;
 
                     if (isCorrect) {
-                        const slotId    = slots[idx];
-                        const isCaptain = config.captains.includes(slotId);
+                        const slotId        = slots[idx];
+                        const isDoubleRole  = config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
 
-                        total += (isCaptain ? 2 : 1);
+                        total += (isDoubleRole ? 2 : 1);
                     }
                 });
             });
@@ -737,15 +728,15 @@
             return awayCapStat  > homeCapStat   ? 'away' : 'home';
         }
 
-        const awayT2Stat    = getStat('away', [2]);
-        const homeT2Stat    = getStat('home', [2]);
-        if (awayT2Stat !== homeT2Stat) {
-            chatMessage(`Tiebreaker: ${getCleanTeamName(awayT2Stat > homeT2Stat ? 'away' : 'home')} wins on T2 Tiebreaker (${awayT2Stat}-${homeT2Stat})`);
-            return awayT2Stat   > homeT2Stat    ? 'away' : 'home';
+        const awayVCStat    = getStat('away', [1]);
+        const homeVCStat    = getStat('home', [1]);
+        if (awayVCStat !== homeVCStat) {
+            chatMessage(`Tiebreaker: ${getCleanTeamName(awayVCStat > homeVCStat ? 'away' : 'home')} wins on Vice-Captain Tiebreaker (${awayVCStat}-${homeVCStat})`);
+            return awayVCStat   > homeVCStat    ? 'away' : 'home';
         }
 
-        const awayT3Stat    = getStat('away', [3]);
-        const homeT3Stat    = getStat('home', [3]);
+        const awayT3Stat    = getStat('away', [2]);
+        const homeT3Stat    = getStat('home', [2]);
         if (awayT3Stat !== homeT3Stat) {
             chatMessage(`Tiebreaker: ${getCleanTeamName(awayT3Stat > homeT3Stat ? 'away' : 'home')} wins on T3s Tiebreaker (${awayT3Stat}-${homeT3Stat})`);
             return awayT3Stat   > homeT3Stat    ? 'away' : 'home';
@@ -796,7 +787,7 @@
             favoredTeam = getCleanTeamName('home');
             probPercent = ((1.0 - awayWinProb) * 100).toFixed(2);
         }
-        return `Win Probability: ${favoredTeam} ${probPercent}%`;
+        return `Win: ${favoredTeam} ${probPercent}%`;
     };
 
     const generateSVG = (history, awayName, homeName) => {
@@ -842,6 +833,9 @@
 
     const processRound = (payload) => {
         if (!match.isActive) return;
+        match.canPush           = false;
+        const wasPush           = match.pushActive;
+        match.pushActive        = false;
         const wasPendingPause   = match.pendingPause;
         match.pendingPause      = false;
         const currentPeriod     = match.period;
@@ -862,42 +856,43 @@
         const computeStats = (arr, slots) => {
             let totalScore = 0, opScore = 0, dpScore = 0, correctCount = 0;
             arr.forEach((isCorrect, index) => {
-                const slotId    =   slots[index];
-                const isCaptain =   config.captains.includes(slotId);
-                const points    =   isCorrect ? (isCaptain ? gameConfig.captainMultiplier : 1) : 0;
+                const slotId        =   slots[index];
+                const isDoubleRole  =   config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
+                const points        =   isCorrect ? (isDoubleRole ? gameConfig.captainMultiplier : 1) : 0;
                 if (isCorrect) correctCount++;
-                totalScore      +=  points;
+                totalScore          +=  points;
                 if      (gameConfig.opsRelativeIndices.includes(index)) opScore += points;
                 else if (gameConfig.dpsRelativeIndices.includes(index)) dpScore += points;
             });
             return {totalScore, opScore, dpScore, correctCount};
         };
 
-        const calculateOutcome = (awayS, homeS) => {
+        const calculateOutcome = (awayS, homeS, isPush) => {
             const attSide   = match.possession;
             const attStats  = attSide === 'away' ? awayS : homeS;
             const defStats  = attSide === 'away' ? homeS : awayS;
 
-            const tdiff = attStats.totalScore   - defStats.totalScore;
-            const diff  = attStats.opScore      - defStats.dpScore;
-
-            if          (tdiff >=   4)          return {name: "Onside Kick",    pts: 7, swap: false,    team: "offense",    tdiff, diff};
-            else if     (tdiff <=   -4)         return {name: "House Call",     pts: 7, swap: true,     team: "defense",    tdiff, diff};
-            else {
-                if      (diff >=    3)          return {name: "TD + 2PC",       pts: 8, swap: true,     team: "offense",    tdiff, diff};
-                else if (diff ===   2)          return {name: "Touchdown",      pts: 7, swap: true,     team: "offense",    tdiff, diff};
-                else if (diff ===   1)          return {name: "Field Goal",     pts: 3, swap: true,     team: "offense",    tdiff, diff};
-                else if (diff ===   0 || diff === -1) {
+            if (isPush) {
+                const diff = attStats.totalScore - defStats.totalScore;
+                if      (diff > 2)                  return {name: "TD + 2PC",       pts: 8, team: "offense", diff};
+                else if (diff === 1 || diff === 2)  return {name: "Touchdown",      pts: 7, team: "offense", diff};
+                else if (diff === 0)                return {name: "Punt",           pts: 0, team: "defense", diff};
+                else                                return {name: "Defensive TD",   pts: 7, team: "defense", diff};
+            } else {
+                const diff = attStats.opScore - defStats.dpScore;
+                if      (diff >=  3)                return {name: "TD + 2PC",       pts: 8, team: "offense", diff};
+                else if (diff === 2)                return {name: "Touchdown",      pts: 7, team: "offense", diff};
+                else if (diff === 1)                return {name: "Field Goal",     pts: 3, team: "offense", diff};
+                else if (diff === 0 || diff === -1) {
                     const attHit = attStats.correctCount > 0;
                     const defHit = defStats.correctCount > 0;
-                    if      (attHit && !defHit) return {name: "Rouge",          pts: 1, swap: true,     team: "offense",    tdiff, diff};
-                    else if (defHit && !attHit) return {name: "Rouge",          pts: 1, swap: true,     team: "defense",    tdiff, diff};
-                    else                        return {name: "Punt",           pts: 0, swap: true,     team: "defense",    tdiff, diff};
+                    if      (attHit && !defHit)     return {name: "Rouge",          pts: 1, team: "offense", diff};
+                    else if (defHit && !attHit)     return {name: "Rouge",          pts: 1, team: "defense", diff};
+                    else                            return {name: "Punt",           pts: 0, team: "defense", diff};
                 }
-                else if (diff ===   -2)         return {name: "Safety",         pts: 2, swap: true,     team: "defense",    tdiff, diff};
-                else if (diff <=    -3)         return {name: "Pick Six",       pts: 6, swap: true,     team: "defense",    tdiff, diff};
+                else if (diff === -2)               return {name: "Safety",         pts: 2, team: "defense", diff};
+                else                                return {name: "Defensive TD",   pts: 7, team: "defense", diff};
             }
-                                                return {name: "Error",          pts: 0, swap: true,     team: "none",       tdiff, diff};
         };
 
         const awaySlots = config.isSwapped ? gameConfig.homeSlots : gameConfig.awaySlots;
@@ -908,15 +903,14 @@
 
         const awayStats = computeStats(awayArr, awaySlots);
         const homeStats = computeStats(homeArr, homeSlots);
-        const result    = calculateOutcome(awayStats, homeStats);
+        const result    = calculateOutcome(awayStats, homeStats, wasPush);
 
         const currentPossessionSide = match.possession;
 
-        if      (result.team === "offense") match.scores[match.possession]                  += result.pts;
+        if      (result.team === "offense") match.scores[match.possession] += result.pts;
         else if (result.team === "defense") match.scores[match.possession === 'away' ? 'home' : 'away'] += result.pts;
         
-        let nextPossessionSide = match.possession;
-        if (result.swap)                                                                    nextPossessionSide = match.possession === 'away' ? 'home' : 'away';
+        let nextPossessionSide = match.possession === 'away' ? 'home' : 'away';
         if (match.period === 'REGULATION' && match.songNumber === (config.lengths.reg / 2)) nextPossessionSide = 'home';
         match.possession = nextPossessionSide;
 
@@ -928,23 +922,15 @@
         const subjectTeamName = getCleanTeamName(subjectSide);
 
         let statString = "";
-        let attTotal, defTotal, attOP, defDP;
-        
-        if (currentPossessionSide === 'away') {
-            attTotal    = awayStats.totalScore;
-            defTotal    = homeStats.totalScore;
-            attOP       = awayStats.opScore;
-            defDP       = homeStats.dpScore;
+        if (wasPush) {
+            const attTotal  = currentPossessionSide === 'away' ? awayStats.totalScore : homeStats.totalScore;
+            const defTotal  = currentPossessionSide === 'away' ? homeStats.totalScore : awayStats.totalScore;
+            statString      = `[Push] ${attTotal}-${defTotal}`;
         } else {
-            attTotal    = homeStats.totalScore;
-            defTotal    = awayStats.totalScore;
-            attOP       = homeStats.opScore;
-            defDP       = awayStats.dpScore;
+            const attOP = currentPossessionSide === 'away' ? awayStats.opScore : homeStats.opScore;
+            const defDP = currentPossessionSide === 'away' ? homeStats.dpScore : awayStats.dpScore;
+            statString  = `${attOP}-${defDP}`;
         }
-
-        const tDiffVal = attTotal - defTotal;
-        if (Math.abs(tDiffVal) >= 4)    statString = `(${attTotal}-${defTotal})`;
-        else                            statString = `(${attTotal}-${defTotal}) ${attOP}-${defDP}`;
         
         const mainPatternMsg = `${statString} ${subjectTeamName} ${result.name} ${displayScoreStr}`;
         let outputParts = [mainPatternMsg];
@@ -954,7 +940,7 @@
             poss    : currentPossessionSide,
             awayArr : awayArr,
             homeArr : homeArr,
-            result  : result.name,
+            result  : wasPush ? `${result.name} (Push)` : result.name,
             score   : `${match.scores.away}-${match.scores.home}`,
             period  : currentPeriod,
             otRound : match.otRound
@@ -1005,25 +991,14 @@
 
         else if (match.period === 'OVERTIME') {
             if (match.otRound === 1) {
-                const suddenDeathOffense = ["Onside Kick"];
-                const suddenDeathDefense = ["House Call"];
-
-                if (suddenDeathOffense      .includes(result.name) && result.team === "offense") {
-                    winnerSide = 'away';
-                    isGameOver = true;
+                if (result.name === "Defensive TD" && result.team === "defense") {
+                    winnerSide  = 'home';
+                    isGameOver  = true;
                     sendGameCommand("pause game");
-                }
-
-                else if (suddenDeathDefense .includes(result.name) && result.team === "defense") {
-                    winnerSide = 'home';
-                    isGameOver = true;
-                    sendGameCommand("pause game");
-                }
-
-                else warningMsg = "Entering Sudden Death";
+                } else warningMsg = "Entering Sudden Death";
             }
 
-            else if (match.otRound > 1) {
+            else if (match.otRound >= 2) {
                  if (match.scores.away !== match.scores.home) {
                     winnerSide = match.scores.away > match.scores.home ? 'away' : 'home';
                     isGameOver = true;
@@ -1049,29 +1024,12 @@
         }
 
         if (!isGameOver) {
-            const isAwayNext        = match.possession === 'away';
-            const topSlotIndices    = isAwayNext ? [0, 1] : [2, 3];
-            const botSlotIndices    = isAwayNext ? [2, 3] : [0, 1];
-
-            const getPlayerInfo = (slotId, isT1) => {
-                const pName = getPlayerNameAtTeamId(slotId);
-                return {name: pName, isT1: isT1};
-            };
-
-            const topPlayers = topSlotIndices.map(idx => {
-                const slotId = awaySlots[idx];
-                return getPlayerInfo(slotId, idx === 0); 
-            });
-
-            const botPlayers = botSlotIndices.map(idx => {
-                const slotId = homeSlots[idx];
-                return getPlayerInfo(slotId, idx === 0);
-            });
-
             let awayNameDisp    = config.teamNames.away;
             let homeNameDisp    = config.teamNames.home;
             let awayScoreDisp   = match.scores.away;
             let homeScoreDisp   = match.scores.home;
+            let awayPushesDisp  = match.pushes.away;
+            let homePushesDisp  = match.pushes.home;
 
             if (config.isSwapped) {
                 awayNameDisp    = config.teamNames.home;
@@ -1087,13 +1045,13 @@
             } else if (match.songNumber >= config.lengths.reg / 2) periodText = "H2";
 
             let bannerSide = currentPossessionSide;
-            if (result.name === "Rouge" && result.team === "defense") bannerSide = (currentPossessionSide === 'away') ? 'home' : 'away';
+            if (result.team === "defense" && result.name !== "Punt") bannerSide = (currentPossessionSide === 'away') ? 'home' : 'away';
 
             const scorebugData = {
                 awayName    : awayNameDisp,
                 homeName    : homeNameDisp,
-                topPlayers  : topPlayers,
-                botPlayers  : botPlayers,
+                awayPushes  : awayPushesDisp,
+                homePushes  : homePushesDisp,
                 awayScore   : awayScoreDisp,
                 homeScore   : homeScoreDisp,
                 nextPoss    : match.possession,
@@ -1114,7 +1072,7 @@
 
             scorebugPromise
                 .then(link => {
-                    outputParts.push(`Next Possession: ${getArrowedTeamName(match.possession)}`);
+                    outputParts.push(`Next: ${getArrowedTeamName(match.possession)}`);
                     outputParts.push(getWinProbabilityText());
                     if (warningMsg) outputParts.push(warningMsg);
                     outputParts.push(`Scorebug: ${link}`);
@@ -1122,7 +1080,7 @@
                 })
                 .catch(err => {
                     console.error("Scorebug Error:", err);
-                    outputParts.push(`Next Possession: ${getArrowedTeamName(match.possession)}`);
+                    outputParts.push(`Next: ${getArrowedTeamName(match.possession)}`);
                     outputParts.push(getWinProbabilityText());
                     if (warningMsg) outputParts.push(warningMsg);
                     chatMessage(outputParts.filter(Boolean).join(" | "));
@@ -1243,9 +1201,9 @@
             const generateCells = (patternArr, slots) => {
                 return patternArr.map((isCorrect, index) => {
                     if (isCorrect === 0) return `<td></td>`;
-                    const slotId    = slots[index];
-                    const isCaptain = config.captains.includes(slotId);
-                    return `<td>${isCaptain ? 2 : 1}</td>`;
+                    const slotId        = slots[index];
+                    const isDoubleRole  = config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
+                    return `<td>${isDoubleRole ? 2 : 1}</td>`;
                 }).join('');
             };
 
@@ -1339,13 +1297,34 @@
                     const arg               = parts.slice(2).join(" ").toLowerCase();
                     const cmdKey            = Object.keys(COMMAND_DESCRIPTIONS).find(k => k.toLowerCase() === cmd);
                     const isHost            = (msg.sender === selfName);
-                    const publicCommands    = ["export", "flowchart", "guide", "powerpoint", "playercard", "examplecard", "help", "whatis"];
+                    const publicCommands    = ["export", "flowchart", "guide", "powerpoint", "playercard", "examplecard", "help", "whatis", "push"];
 
                     if (publicCommands.includes(cmd)) {
                         setTimeout(() => {
                             const mySlot = getSelfSlot();
                             if (config.hostId !== -1 && config.hostId === mySlot) {
-                                if (cmd === "whatis") {
+                                if (cmd === "push") {
+                                    if (!match.isActive || match.period !== 'REGULATION')   return;
+                                    if (!match.canPush  || match.pushActive)                return;
+
+                                    let senderSlot = 0;
+                                    if (typeof quiz !== 'undefined' && quiz.inQuiz) {
+                                        const p = Object.values(quiz.players).find(pl => pl.name === msg.sender);
+                                        if (p) senderSlot = p.teamNumber;
+                                    }
+
+                                    if (!config.captains.includes(senderSlot)) return;
+
+                                    const awaySlots = config.isSwapped                  ? gameConfig.homeSlots  : gameConfig.awaySlots;
+                                    const side      = awaySlots.includes(senderSlot)    ? 'away'                : 'home';
+
+                                    if (match.pushes[side] > 0) {
+                                        match.pushes[side]--;
+                                        match.pushActive = true;
+                                        chatMessage(`Push called by ${getCleanTeamName(side)}; ${match.pushes[side]} left`);
+                                    }
+                                }
+                                else if (cmd === "whatis") {
                                     if (!arg || arg === "help") chatMessage("Available terms: " + Object.keys(TERMS).sort().join(", "));
                                     else {
                                         if (TERMS[arg])         chatMessage(`${arg}: ${TERMS[arg]}`);
@@ -1436,11 +1415,18 @@
         }).bindListener();
 
         new Listener("answer results", (payload) => {
-            if (match.isActive) setTimeout(() => processRound(payload), config.delay);
+            if (match.isActive) {
+                match.canPush = false;
+                setTimeout(() => processRound(payload), config.delay);
+            }
         }).bindListener();
 
         new Listener("play next song", () => {
-            if (match.isActive && match.pendingPause) sendGameCommand("pause game");
+            if (match.isActive) {
+                match.pushActive    = false;
+                match.canPush       = (match.period === 'REGULATION');
+                if (match.pendingPause) sendGameCommand("pause game");
+            }
         }).bindListener();
     };
 
