@@ -28,7 +28,7 @@
         lengths             : {reg: 20, ot: 5},
         seriesStats         : {awayWins: 0, homeWins: 0, draws: 0, history: []},
         links               : {
-            guide           : "https://github.com/Frittutisna/NFL-Mode/blob/main/Guide.md",
+            readme          : "https://github.com/Frittutisna/NFL-Mode/blob/main/README.md",
             flowchart       : "https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.pdf",
             powerpoint      : "https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/PowerPoint.pdf",
             playerCard      : "https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png",
@@ -102,7 +102,7 @@
         "end"               : "Stop the game tracker",
         "export"            : "Download the HTML scoresheet",
         "flowchart"         : "Show link to the flowchart",
-        "guide"             : "Show link to the guide",
+        "readme"            : "Show link to the README",
         "powerpoint"        : "Show link to the PowerPoint",
         "playercard"        : "Show link to the Player Card",
         "examplecard"       : "Show link to the Example Card",
@@ -1297,7 +1297,7 @@
                     const arg               = parts.slice(2).join(" ").toLowerCase();
                     const cmdKey            = Object.keys(COMMAND_DESCRIPTIONS).find(k => k.toLowerCase() === cmd);
                     const isHost            = (msg.sender === selfName);
-                    const publicCommands    = ["export", "flowchart", "guide", "powerpoint", "playercard", "examplecard", "help", "whatis", "push"];
+                    const publicCommands    = ["export", "flowchart", "readme", "powerpoint", "playercard", "examplecard", "help", "whatis", "push"];
 
                     if (publicCommands.includes(cmd)) {
                         setTimeout(() => {
@@ -1334,7 +1334,7 @@
 
                                 else if (cmd === "help")        printHelp(cmdKey ? null : arg);
                                 else if (cmd === "flowchart")   chatMessage(`Flowchart: ${config.links.flowchart}`);
-                                else if (cmd === "guide")       chatMessage(`Guide: ${config.links.guide}`);
+                                else if (cmd === "readme")      chatMessage(`README: ${config.links.readme}`);
                                 else if (cmd === "powerpoint")  chatMessage(`PowerPoint: ${config.links.powerpoint}`);
                                 else if (cmd === "playercard")  chatMessage(`Player Card: ${config.links.playerCard}`);
                                 else if (cmd === "examplecard") chatMessage(`Example Card: ${config.links.exampleCard}`);
