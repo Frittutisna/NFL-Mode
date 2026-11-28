@@ -5,7 +5,6 @@
 - **Hosts**: See the [Manual](#manual) below.
 
 ## Links
-- [Balancer](https://github.com/Frittutisna/Balancer)
 - [Example Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Example.png)
 - [Flowchart](https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.pdf)
 - [Player Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png)
@@ -157,7 +156,6 @@ The team listed first on Challonge is the Away team and lines up 1-4
   5. **Defending Team on Song 25**
 
 ## Manual
-
 Only the lobby host needs the [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js) installed with Tampermonkey:
 1. Copy-paste the lobby code.
 2. Run `/nfl howTo` to configure the script: `/nfl setHost`, `/nfl setTeams`, `/nfl setSeries`, `/nfl setGame`, `/nfl setKnockout`.
