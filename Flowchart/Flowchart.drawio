@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Page-1" id="8kY1Bb0rbiL1VV723q-Q">
-    <mxGraphModel dx="4273" dy="3313" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="3702" dy="2944" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -54,6 +54,15 @@
         </mxCell>
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-30" parent="1" style="rhombus;html=1;shapeInside=0;spacing=2;whiteSpace=wrap;strokeWidth=1;fontSize=18;" value="&lt;div style=&quot;line-height: 100%;&quot;&gt;Song&lt;div&gt;20&lt;/div&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="80" width="120" x="200" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="4pYPWIUZp13UDR4jQz_g-1" edge="1" parent="1" source="VC2CLpkhm0-47p1Sxmc4-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="VC2CLpkhm0-47p1Sxmc4-18">
+          <mxGeometry relative="1" x="0.0571" as="geometry">
+            <Array as="points">
+              <mxPoint y="200" />
+              <mxPoint />
+              <mxPoint x="420" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-32" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=18;fontColor=#000000;labelBorderColor=none;strokeColor=#000000;fontStyle=1;strokeWidth=2;spacing=0;" value="&lt;div style=&quot;line-height: 100%;&quot;&gt;Over&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237));&quot;&gt;time&lt;/span&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="80" width="120" x="40" y="160" as="geometry" />
@@ -259,7 +268,7 @@
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-142" edge="1" parent="1" source="VC2CLpkhm0-47p1Sxmc4-133" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="VC2CLpkhm0-47p1Sxmc4-71">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="VC2CLpkhm0-47p1Sxmc4-133" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;" value="DIFF =&lt;div&gt;Attacking OP - Defending DP&lt;/div&gt;" vertex="1">
+        <mxCell id="VC2CLpkhm0-47p1Sxmc4-133" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;" value="DIFF =&amp;nbsp;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Attacking - Defending&lt;/span&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="80" width="120" x="40" y="680" as="geometry" />
         </mxCell>
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-152" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=18;fontColor=#000000;labelBorderColor=none;strokeColor=#000000;fontStyle=1;strokeWidth=2;spacing=0;" value="&lt;div style=&quot;line-height: 100%;&quot;&gt;Sudden&lt;/div&gt;&lt;div style=&quot;line-height: 100%;&quot;&gt;Death&lt;/div&gt;" vertex="1">
@@ -328,8 +337,8 @@
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-183" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Normal = 1" vertex="1">
           <mxGeometry height="40" width="80.06" y="1240" as="geometry" />
         </mxCell>
-        <mxCell id="VC2CLpkhm0-47p1Sxmc4-184" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="0 or -1" vertex="1">
-          <mxGeometry height="40" width="80.06" x="119.94" y="1240" as="geometry" />
+        <mxCell id="VC2CLpkhm0-47p1Sxmc4-184" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Normal = 0 or -1&lt;div&gt;Push = 0&lt;/div&gt;" vertex="1">
+          <mxGeometry height="40" width="100" x="100" y="1240" as="geometry" />
         </mxCell>
         <mxCell id="VC2CLpkhm0-47p1Sxmc4-192" edge="1" parent="1" source="VC2CLpkhm0-47p1Sxmc4-187" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="VC2CLpkhm0-47p1Sxmc4-121">
           <mxGeometry relative="1" as="geometry">

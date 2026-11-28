@@ -6,9 +6,8 @@
 
 ## Links
 - [Example Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Example.png)
-- [Flowchart](https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.pdf)
+- [Flowchart](https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.png)
 - [Player Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png)
-- [PowerPoint](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/PowerPoint.pdf)
 - [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js)
 
 ## Lobby
