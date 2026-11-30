@@ -50,18 +50,17 @@ The team listed first on Challonge is the Away team and lines up 1-4
     <tbody>
         <tr>
             <td style="text-align:center"><strong>T1</strong></td>
-            <td style="text-align:center">OP/Captain</td>
+            <td style="text-align:center">OP</td>
             <td style="text-align:center" rowspan="2">2</td>
-            <td style="text-align:center">Score points on offense; can call <code>/nfl push</code></td>
+            <td style="text-align:center">Score points on offense; default Captain (can call <code>/nfl push</code>)</td>
         </tr>
         <tr>
             <td style="text-align:center"><strong>T2</strong></td>
-            <td style="text-align:center">DP/Vice-Captain</td>
+            <td style="text-align:center" rowspan="2">DP</td>
             <td style="text-align:center" rowspan="2">Prevent points on defense</td>
         </tr>
         <tr>
             <td style="text-align:center"><strong>T3</strong></td>
-            <td style="text-align:center">DP</td>
             <td style="text-align:center" rowspan="2">1</td>
         </tr>
         <tr>
@@ -140,14 +139,14 @@ The team listed first on Challonge is the Away team and lines up 1-4
 - **Overtime**: Played if tied after Regulation; Away attacks first. Safety/Defensive TD on Song 25 wins immediately; otherwise, whoever leads after Song 26 or later wins.
 - **Tiebreakers**: Games tied after Song 30 end in a draw unless a winner is required; evaluated using Overtime results in order:
   1. **Weighted Total** (T1 and T2 count double)
-  2. **Captains**
-  3. **Vice-Captains**
+  2. **T1s**
+  3. **T2s**
   4. **T3s**
   5. **Defending Team on Song 30**
 
 ## Manual
 Only the lobby host needs the [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js) installed with Tampermonkey:
 1. Copy-paste the lobby code.
-2. Run `/nfl howTo` to configure the script: `/nfl setHost`, `/nfl setTeams`, `/nfl setSeries`, `/nfl setGame`, `/nfl setKnockout`.
+2. Run `/nfl howTo` to configure the script: `/nfl setHost`, `/nfl setTeams`, `/nfl setSeries`, `/nfl setGame`, `/nfl setKnockout`, `/nfl setCaptain`.
 3. Once everyone is ready, run `/nfl start`. (If started by mistake, run `/nfl resetGame`, return to lobby, then run `/nfl start` again.)
 4. After each game, open the auto-downloaded (or download with `/nfl export`) HTML scoresheet, copy the top row, and post it in `#game-reporting` along with the scoresheet and JSON.

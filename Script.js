@@ -20,7 +20,6 @@
         hostId              : -1,
         teamNames           : {away: "Away", home: "Home"},
         captains            : [1, 5],
-        viceCaptains        : [2, 6],
         isSwapped           : false,
         knockout            : false,
         isTest              : false,
@@ -61,7 +60,8 @@
     };
 
     const gameConfig = {
-        captainMultiplier   : 2,
+        doubleMultiplier    : 2,
+        doubleSlots         : [1, 2, 5, 6],
         awaySlots           : [1, 2, 3, 4],
         homeSlots           : [5, 6, 7, 8],
         opsRelativeIndices  : [0, 3],
@@ -77,8 +77,7 @@
         "defending"         : "The team currently without Possession. Their main role is to prevent the other team from scoring",
         "op"                : "Offensive Player (Slots 1, 4, 5, and 8). Their main role is to score points when their team has possession",
         "dp"                : "Defensive Player (Slots 2, 3, 6, and 7). Their main role is to prevent the other team from scoring when their team doesn't have possession",
-        "captain"           : "The player with the highest Watched Elo in the team (Slots 1 and 5). Counts double and can call a Push",
-        "vice-captain"      : "The player with the second-highest Watched Elo in the team (Slots 2 and 6). Counts double",
+        "captain"           : "The designated player on each team (defaults to T1: Slots 1 and 5) who can call a Push",
         "push"              : "Called by a Captain during a Regulation song (3 per game). Everyone joins the play and scoring shifts to TD + 2PC, Touchdown, Punt, or Defensive TD",
         "diff"              : "Difference. Subtract Defending DPs' score from Attacking OPs' score (or total team scores during a Push)",
         "td + 2pc"          : "DIFF > 2. Attacking Team gets 8 points",
@@ -93,8 +92,8 @@
         "overtime"          : `Songs ${config.lengths.reg + 1}-${config.lengths.reg + config.lengths.ot}. Played if tied after Regulation, Away gets first possession`,
         "sudden death"      : `Overtime ends after a Safety or Defensive TD on Song ${config.lengths.reg + 1}, or whenever a team leads after Song ${config.lengths.reg + 2}`,
         "knockout"          : "A game where a winner must be decided via Tiebreakers if tied after Overtime",
-        "tiebreaker"        : "Weighted Total, Captains, Vice-Captains, T3s, Defending",
-        "weighted total"    : "First tiebreaker used after Knockout Overtime; checks total team correct counting Captains and Vice-Captains twice",
+        "tiebreaker"        : "Weighted Total, T1s, T2s, T3s, Defending",
+        "weighted total"    : "First tiebreaker used after Knockout Overtime; checks total team correct counting T1 and T2 twice",
     };
 
     const COMMAND_DESCRIPTIONS = {
@@ -109,6 +108,7 @@
         "resetEverything"   : "Hard reset: Wipe all settings, series history, and teams to default",
         "resetGame"         : "Wipe current Game progress and stop tracker",
         "resetSeries"       : "Wipe all series history and reset to Game 1",
+        "setCaptain"        : "Set the team Captains (/nfl setCaptain [1-4][5-8])",
         "setGame"           : "Set the current game number (/nfl setGame [1-7])",
         "setHost"           : "Set the script host (/nfl setHost [0-8])",
         "setKnockout"       : "Enable/disable tiebreakers (/nfl setKnockout [true/false])",
@@ -702,9 +702,9 @@
 
                     if (isCorrect) {
                         const slotId        = slots[idx];
-                        const isDoubleRole  = config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
+                        const isDoubleRole  = gameConfig.doubleSlots.includes(slotId);
 
-                        total += (isDoubleRole ? 2 : 1);
+                        total += (isDoubleRole ? gameConfig.doubleMultiplier : 1);
                     }
                 });
             });
@@ -718,18 +718,18 @@
             return awayTotal    > homeTotal     ? 'away' : 'home';
         }
 
-        const awayCapStat   = getStat('away', [0]);
-        const homeCapStat   = getStat('home', [0]);
-        if (awayCapStat !== homeCapStat) {
-            chatMessage(`Tiebreaker: ${getCleanTeamName(awayCapStat > homeCapStat ? 'away' : 'home')} wins on Captain Tiebreaker (${awayCapStat}-${homeCapStat})`);
-            return awayCapStat  > homeCapStat   ? 'away' : 'home';
+        const awayT1Stat    = getStat('away', [0]);
+        const homeT1Stat    = getStat('home', [0]);
+        if (awayT1Stat !== homeT1Stat) {
+            chatMessage(`Tiebreaker: ${getCleanTeamName(awayT1Stat > homeT1Stat ? 'away' : 'home')} wins on T1s Tiebreaker (${awayT1Stat}-${homeT1Stat})`);
+            return awayT1Stat   > homeT1Stat    ? 'away' : 'home';
         }
 
-        const awayVCStat    = getStat('away', [1]);
-        const homeVCStat    = getStat('home', [1]);
-        if (awayVCStat !== homeVCStat) {
-            chatMessage(`Tiebreaker: ${getCleanTeamName(awayVCStat > homeVCStat ? 'away' : 'home')} wins on Vice-Captain Tiebreaker (${awayVCStat}-${homeVCStat})`);
-            return awayVCStat   > homeVCStat    ? 'away' : 'home';
+        const awayT2Stat    = getStat('away', [1]);
+        const homeT2Stat    = getStat('home', [1]);
+        if (awayT2Stat !== homeT2Stat) {
+            chatMessage(`Tiebreaker: ${getCleanTeamName(awayT2Stat > homeT2Stat ? 'away' : 'home')} wins on T2s Tiebreaker (${awayT2Stat}-${homeT2Stat})`);
+            return awayT2Stat   > homeT2Stat    ? 'away' : 'home';
         }
 
         const awayT3Stat    = getStat('away', [2]);
@@ -854,8 +854,8 @@
             let totalScore = 0, opScore = 0, dpScore = 0, correctCount = 0;
             arr.forEach((isCorrect, index) => {
                 const slotId        =   slots[index];
-                const isDoubleRole  =   config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
-                const points        =   isCorrect ? (isDoubleRole ? gameConfig.captainMultiplier : 1) : 0;
+                const isDoubleRole  =   gameConfig.doubleSlots.includes(slotId);
+                const points        =   isCorrect ? (isDoubleRole ? gameConfig.doubleMultiplier : 1) : 0;
                 if (isCorrect) correctCount++;
                 totalScore          +=  points;
                 if      (gameConfig.opsRelativeIndices.includes(index)) opScore += points;
@@ -1197,8 +1197,8 @@
                 return patternArr.map((isCorrect, index) => {
                     if (isCorrect === 0) return `<td></td>`;
                     const slotId        = slots[index];
-                    const isDoubleRole  = config.captains.includes(slotId) || config.viceCaptains.includes(slotId);
-                    return `<td>${isDoubleRole ? 2 : 1}</td>`;
+                    const isDoubleRole  = gameConfig.doubleSlots.includes(slotId);
+                    return `<td>${isDoubleRole ? gameConfig.doubleMultiplier : 1}</td>`;
                 }).join('');
             };
 
@@ -1245,7 +1245,8 @@
         systemMessage("3. /nfl setSeries [1/2/7]: Set the series length, defaults to 7");
         systemMessage("4. /nfl setGame [1-7]: Set the game number, defaults to 1");
         systemMessage("5. /nfl setKnockout [True/False]: Set tiebreaker for Overtime tie, defaults to False");
-        systemMessage("6. /nfl start: Start the game");
+        systemMessage("6. /nfl setCaptain [1-4][5-8]: Set the team Captains, defaults to 15");
+        systemMessage("7. /nfl start: Start the game");
     };
 
     const setup = () => {
@@ -1361,6 +1362,17 @@
                                     const hostName  = num === 0 ? "Spectator" : getPlayerNameAtTeamId(num);
                                     systemMessage(`Host: ${hostName}`);
                                 } else systemMessage("Error: Use /nfl setHost [0-8]");
+                            }
+                            else if (cmd === "setcaptain") {
+                                const input = parts[2] ? parts[2].trim() : "";
+                                if (/^[1-4][5-8]$/.test(input)) {
+                                    const cap1      = parseInt(input[0], 10);
+                                    const cap2      = parseInt(input[1], 10);
+                                    config.captains = [cap1, cap2];
+                                    const name1     = getPlayerNameAtTeamId(cap1);
+                                    const name2     = getPlayerNameAtTeamId(cap2);
+                                    systemMessage(`Captains: ${name1} (Slot ${cap1}) & ${name2} (Slot ${cap2})`);
+                                } else systemMessage("Error: Use /nfl setCaptain [1-4][5-8]");
                             }
                             else if (cmd === "setseries") {
                                 const num = parseInt(parts[2]);
