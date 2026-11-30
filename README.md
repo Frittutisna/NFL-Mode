@@ -93,8 +93,8 @@ The team listed first on Challonge is the Away team and lines up 1-4
             <td style="text-align:center">TD + 2PC</td>
             <td style="text-align:center" colspan="2">> 2</td>
             <td style="text-align:center">8</td>
-            <td style="text-align:center" rowspan="3">N/A</td>
-            <td style="text-align:center" rowspan="6">Continues</td>
+            <td style="text-align:center" rowspan="3">0</td>
+            <td style="text-align:center" rowspan="5">Continues</td>
         </tr>
         <tr>
             <td style="text-align:center">Touchdown</td>
@@ -116,13 +116,13 @@ The team listed first on Challonge is the Away team and lines up 1-4
         <tr>
             <td style="text-align:center">Punt</td>
             <td style="text-align:center">0</td>
-            <td style="text-align:center" colspan="2">N/A</td>
+            <td style="text-align:center" colspan="2">0</td>
         </tr>
                 <tr>
             <td style="text-align:center">Safety</td>
             <td style="text-align:center">-2</td>
             <td style="text-align:center">N/A</td>
-            <td style="text-align:center" rowspan="2">N/A</td>
+            <td style="text-align:center" rowspan="2">0</td>
             <td style="text-align:center">2</td>
             <td style="text-align:center" rowspan="2">Ends</td>
         </tr>
