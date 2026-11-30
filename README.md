@@ -15,32 +15,23 @@
     <thead>
         <tr>
             <th style="text-align:center"><strong>Phase</strong></th>
-            <th style="text-align:center"><strong>Time</strong></th>
             <th style="text-align:center"><strong>Song Count</strong></th>
             <th style="text-align:center"><strong>Guess Time</strong></th>
             <th style="text-align:center"><strong>Difficulty</strong></th>
             <th style="text-align:center"><strong>Song Mix</strong></th>
-            <th style="text-align:center"><strong>Code</strong></th>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td style="text-align:center"><strong>Regulation</strong></td>
-            <td style="text-align:center" rowspan="2">60 minutes</td>
-            <td style="text-align:center">11–20</td>
-            <td style="text-align:center" rowspan="2">15 seconds</td>
+            <td style="text-align:center">13–24</td>
+            <td style="text-align:center" rowspan="2">20</td>
             <td style="text-align:center" rowspan="2">0–40</td>
             <td style="text-align:center" rowspan="2">Watched with Random Rig Distribution</td>
-            <td style="text-align:center" rowspan="2">
-                <details>
-                    <summary>Click</summary>
-                    <code style="word-break: break-all">e0g0p21111100130p000011110000000p11111111111100f051o000000f11100k012r02i0a46533a11002s011111111100140111002s01a111111111102a11111111111hg1ka03-11111--</code>
-                </details>
-            </td>
         </tr>
         <tr>
             <td style="text-align:center"><strong>Overtime</strong></td>
-            <td style="text-align:center">0–5</td>
+            <td style="text-align:center">0–6</td>
         </tr>
     </tbody>
 </table>
@@ -82,7 +73,7 @@ The team listed first on Challonge is the Away team and lines up 1-4
 </table>
 
 ## Scoring
-- **Possession**: Away attacks on Song 1 and possession swaps after every song except for Home attacking on Song 11.
+- **Possession**: Away attacks on odd songs and vice-versa.
 - **Normal Play**: Calculated as `Attacking OPs - Defending DPs` with T1 and T2 counting double.
 - **Push**: Either team's Captain can type `/nfl push` during a Regulation song (up to 3 times per game). Everyone joins the play, DIFF becomes `Attacking Total - Defending Total`, and outcomes shift.
 - **Rouge**: If anyone on one team guessed correctly and the entire opposing team missed, the guessing team earns 1 point.
@@ -127,32 +118,32 @@ The team listed first on Challonge is the Away team and lines up 1-4
             <td style="text-align:center">0</td>
             <td style="text-align:center" colspan="2">N/A</td>
         </tr>
-        <tr>
+                <tr>
             <td style="text-align:center">Safety</td>
             <td style="text-align:center">-2</td>
             <td style="text-align:center">N/A</td>
             <td style="text-align:center" rowspan="2">N/A</td>
             <td style="text-align:center">2</td>
+            <td style="text-align:center" rowspan="2">Ends</td>
         </tr>
         <tr>
             <td style="text-align:center">Defensive TD</td>
             <td style="text-align:center">< -2</td>
             <td style="text-align:center">< 0</td>
             <td style="text-align:center">7</td>
-            <td style="text-align:center">Ends</td>
         </tr>
     </tbody>
 </table>
 
 ## Ending
 - **Mercy Rule**: Ends the game early if the trailing team can no longer mathematically catch up.
-- **Overtime**: Played if tied after Regulation; Away attacks first. Defensive TD on Song 21 wins immediately; otherwise, whoever leads after Song 22 or later wins.
-- **Tiebreakers**: Games tied after Song 25 end in a draw unless a winner is required; evaluated using Overtime results in order:
+- **Overtime**: Played if tied after Regulation; Away attacks first. Safety/Defensive TD on Song 25 wins immediately; otherwise, whoever leads after Song 26 or later wins.
+- **Tiebreakers**: Games tied after Song 30 end in a draw unless a winner is required; evaluated using Overtime results in order:
   1. **Weighted Total** (T1 and T2 count double)
   2. **Captains**
   3. **Vice-Captains**
   4. **T3s**
-  5. **Defending Team on Song 25**
+  5. **Defending Team on Song 30**
 
 ## Manual
 Only the lobby host needs the [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js) installed with Tampermonkey:

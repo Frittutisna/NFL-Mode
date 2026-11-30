@@ -25,7 +25,7 @@
         knockout            : false,
         isTest              : false,
         seriesLength        : 7,
-        lengths             : {reg: 20, ot: 5},
+        lengths             : {reg: 24, ot: 6},
         seriesStats         : {awayWins: 0, homeWins: 0, draws: 0, history: []},
         links               : {
             readme          : "https://github.com/Frittutisna/NFL-Mode/blob/main/README.md",
@@ -70,9 +70,9 @@
     };
 
     const TERMS = {
-        "away"              : `The team listed first on Challonge. They have possession on Songs 1 and ${config.lengths.reg + 1}`,
-        "home"              : `The team listed second on Challonge. They have possession on Song ${config.lengths.reg / 2 + 1}`,
-        "possession"        : `The state of being the Attacking Team. Swaps after every song except before Song ${config.lengths.reg / 2 + 1}`,
+        "away"              : `The team listed first on Challonge. They have possession on odd songs`,
+        "home"              : `The team listed second on Challonge. They have possession on even songs`,
+        "possession"        : `The state of being the Attacking Team. Away attacks on odd songs and Home attacks on even songs`,
         "attacking"         : "The team currently with Possession. Their main role is to score points",
         "defending"         : "The team currently without Possession. Their main role is to prevent the other team from scoring",
         "op"                : "Offensive Player (Slots 1, 4, 5, and 8). Their main role is to score points when their team has possession",
@@ -86,12 +86,12 @@
         "field goal"        : "DIFF = 1 (Non-Push only). Attacking Team gets 3 points",
         "rouge"             : "DIFF = 0 or -1 (Non-Push only), and exactly 1 team got it right. That team gets 1 point",
         "punt"              : "DIFF = 0 or -1 (Non-Push) or DIFF = 0 (Push) when no Rouge applies. No points awarded",
-        "safety"            : "DIFF = -2 (Non-Push only). Defending Team gets 2 points",
-        "defensive td"      : "DIFF = -3 (< 0 on Push). Defending Team gets 7 points. Wins the game if it happens on Song 21",
+        "safety"            : `DIFF = -2 (Non-Push only). Defending Team gets 2 points. Wins the game if it happens on Song ${config.lengths.reg + 1}`,
+        "defensive td"      : `DIFF = -3 (< 0 on Push). Defending Team gets 7 points. Wins the game if it happens on Song ${config.lengths.reg + 1}`,
         "mercy rule"        : "Ends the game early if the trailing team cannot mathematically catch up with the songs remaining",
-        "regulation"        : `Songs 1-${config.lengths.reg}. Away gets possession on Song 1, Home gets possession on Song ${config.lengths.reg / 2 + 1}`,
+        "regulation"        : `Songs 1-${config.lengths.reg}. Away attacks on odd songs, Home attacks on even songs`,
         "overtime"          : `Songs ${config.lengths.reg + 1}-${config.lengths.reg + config.lengths.ot}. Played if tied after Regulation, Away gets first possession`,
-        "sudden death"      : `Overtime ends after a Defensive TD on Song ${config.lengths.reg + 1}, or whenever a team leads after Song ${config.lengths.reg + 2}`,
+        "sudden death"      : `Overtime ends after a Safety or Defensive TD on Song ${config.lengths.reg + 1}, or whenever a team leads after Song ${config.lengths.reg + 2}`,
         "knockout"          : "A game where a winner must be decided via Tiebreakers if tied after Overtime",
         "tiebreaker"        : "Weighted Total, Captains, Vice-Captains, T3s, Defending",
         "weighted total"    : "First tiebreaker used after Knockout Overtime; checks total team correct counting Captains and Vice-Captains twice",
@@ -665,9 +665,8 @@
             if (isAwayPoss) nextMargin += outcome.pts;
             else            nextMargin -= outcome.pts;
 
-            let                                                     nextPoss = isAwayPoss;
-            if (!outcome.keep)                                      nextPoss = !nextPoss;
-            if (nextSongNum + 1 === (config.lengths.reg / 2) + 1)   nextPoss = false;
+            let                 nextPoss = isAwayPoss;
+            if (!outcome.keep)  nextPoss = !nextPoss;
 
             totalProb += outcome.prob * calculateWinProbability(nextMargin, nextSongNum + 1, nextPoss);
         }
@@ -908,9 +907,7 @@
         if      (result.team === "offense") match.scores[match.possession] += result.pts;
         else if (result.team === "defense") match.scores[match.possession === 'away' ? 'home' : 'away'] += result.pts;
         
-        let nextPossessionSide = match.possession === 'away' ? 'home' : 'away';
-        if (match.period === 'REGULATION' && match.songNumber === (config.lengths.reg / 2)) nextPossessionSide = 'home';
-        match.possession = nextPossessionSide;
+        match.possession = match.possession === 'away' ? 'home' : 'away';
 
         let displayScoreStr = `${match.scores.away}-${match.scores.home}`;
         if (config.isSwapped) displayScoreStr = `${match.scores.home}-${match.scores.away}`;
@@ -989,7 +986,7 @@
 
         else if (match.period === 'OVERTIME') {
             if (match.otRound === 1) {
-                if (result.name === "Defensive TD" && result.team === "defense") {
+                if ((result.name === "Defensive TD" || result.name === "Safety") && result.team === "defense") {
                     winnerSide  = 'home';
                     isGameOver  = true;
                     sendGameCommand("pause game");
@@ -1179,7 +1176,7 @@
                         <th>${awayNameClean}</th>
                         <th>${homeNameClean}</th>
                     </tr>
-                    <tr><td colspan="13" style="font-weight: bold;">Regulation: Up to 20 Songs with Mercy Rule</td></tr>
+                    <tr><td colspan="13" style="font-weight: bold;">Regulation: Up to 24 Songs with Mercy Rule</td></tr>
                 </thead>
                 <tbody>
         `;
@@ -1188,7 +1185,7 @@
 
         match.history.forEach(row => {
             if (row.period === 'OVERTIME' && !otBannerAdded) {
-                html += `<tr><td colspan="13" style="font-weight: bold;">Overtime: Up to 5 Songs with Sudden Death</td></tr>`;
+                html += `<tr><td colspan="13" style="font-weight: bold;">Overtime: Up to 6 Songs with Sudden Death</td></tr>`;
                 otBannerAdded = true;
             }
 
