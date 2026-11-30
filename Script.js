@@ -23,7 +23,7 @@
         isSwapped           : false,
         knockout            : false,
         isTest              : false,
-        seriesLength        : 7,
+        seriesLength        : 3,
         lengths             : {reg: 24, ot: 6},
         seriesStats         : {awayWins: 0, homeWins: 0, draws: 0, history: []},
         links               : {
@@ -109,10 +109,10 @@
         "resetGame"         : "Wipe current Game progress and stop tracker",
         "resetSeries"       : "Wipe all series history and reset to Game 1",
         "setCaptain"        : "Set the team Captains (/nfl setCaptain [1-4][5-8])",
-        "setGame"           : "Set the current game number (/nfl setGame [1-7])",
+        "setGame"           : "Set the current game number (/nfl setGame [1-3])",
         "setHost"           : "Set the script host (/nfl setHost [0-8])",
         "setKnockout"       : "Enable/disable tiebreakers (/nfl setKnockout [true/false])",
-        "setSeries"         : "Set the series length (/nfl setSeries [1/2/7]",
+        "setSeries"         : "Set the series length (/nfl setSeries [1-3])",
         "setTeams"          : "Set team names (/nfl setTeams [Away] [Home])",
         "setTest"           : "Enable/disable loose lobby validation (/nfl setTest [true/false])",
         "start"             : "Start the game tracker",
@@ -495,7 +495,7 @@
         config.isSwapped    = false;
         config.knockout     = false;
         config.isTest       = false;
-        config.seriesLength = 7;
+        config.seriesLength = 3;
         config.seriesStats  = {awayWins: 0, homeWins: 0, draws: 0, history: []};
         playersMap          = {};
         systemMessage("Full reset complete: settings, teams, and series history wiped");
@@ -595,7 +595,7 @@
             config.gameNumber++;
             config.isSwapped = !config.isSwapped;
 
-            if (config.seriesLength === 7 && config.gameNumber === 7) {
+            if (config.seriesLength === 3 && config.gameNumber === 3) {
                 const sStats    = config.seriesStats;
                 const aPts      = sStats.awayWins + (sStats.draws * 0.5);
                 const hPts      = sStats.homeWins + (sStats.draws * 0.5);
@@ -1242,8 +1242,8 @@
     const printHowTo = () => {
         systemMessage("1. /nfl setHost [0-8]: Set the slot of the lobby host, defaults to -1 and can't start unless changed");
         systemMessage("2. /nfl setTeams [Away] [Home]: Set the team names, defaults to Away and Home");
-        systemMessage("3. /nfl setSeries [1/2/7]: Set the series length, defaults to 7");
-        systemMessage("4. /nfl setGame [1-7]: Set the game number, defaults to 1");
+        systemMessage("3. /nfl setSeries [1-3]: Set the series length, defaults to 3");
+        systemMessage("4. /nfl setGame [1-3]: Set the game number, defaults to 1");
         systemMessage("5. /nfl setKnockout [True/False]: Set tiebreaker for Overtime tie, defaults to False");
         systemMessage("6. /nfl setCaptain [1-4][5-8]: Set the team Captains, defaults to 15");
         systemMessage("7. /nfl start: Start the game");
@@ -1352,8 +1352,8 @@
                             }
                             else if (cmd === "setgame") {
                                 const num = parseInt(parts[2]);
-                                if (num >= 1 && num <= 7) {config.gameNumber = num; systemMessage(`Game Number: ${num}`)}
-                                else systemMessage("Error: Use /nfl setGame [1-7]");
+                                if (num >= 1 && num <= 3) {config.gameNumber = num; systemMessage(`Game Number: ${num}`)}
+                                else systemMessage("Error: Use /nfl setGame [1-3]");
                             }
                             else if (cmd === "sethost") {
                                 const num = parseInt(parts[2]);
@@ -1376,8 +1376,8 @@
                             }
                             else if (cmd === "setseries") {
                                 const num = parseInt(parts[2]);
-                                if (num === 1 || num === 2 || num === 7) {config.seriesLength = num; systemMessage(`Series Length: ${num}`)}
-                                else systemMessage("Error: Use /nfl setSeries [1/2/7]");
+                                if (num === 1 || num === 2 || num === 3) {config.seriesLength = num; systemMessage(`Series Length: ${num}`)}
+                                else systemMessage("Error: Use /nfl setSeries [1-3]");
                             }
                             else if (cmd === "setknockout") {
                                 const b = parseBool(parts[2]);
