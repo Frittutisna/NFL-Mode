@@ -1,4 +1,4 @@
-# NFL Mode v4.0.2-beta
+# NFL Mode v4.0.3-beta
 
 ## TLDR
 - **Players**: Join the lobby, line up in the correct slot, and click Ready. You can also type `/nfl help` or `/nfl whatIs [term]` in the chat if needed.
