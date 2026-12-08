@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AMQ NFL Mode
 // @namespace    https://github.com/Frittutisna
-// @version      4.0.0-beta
+// @version      4.0.1-beta
 // @description  Script to track NFL Mode on AMQ
 // @author       Frittutisna
 // @match        https://*.animemusicquiz.com/*
@@ -29,8 +29,6 @@
         links               : {
             readme          : "https://github.com/Frittutisna/NFL-Mode/blob/main/README.md",
             flowchart       : "https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.pdf",
-            playerCard      : "https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png",
-            exampleCard     : "https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Example.png"
         },
         selectors           : {
             playIcon        : "fa-play-circle",
@@ -101,8 +99,6 @@
         "export"            : "Download the HTML scoresheet",
         "flowchart"         : "Show link to the flowchart",
         "readme"            : "Show link to the README",
-        "playercard"        : "Show link to the Player Card",
-        "examplecard"       : "Show link to the Example Card",
         "howTo"             : "Show the step-by-step setup tutorial",
         "push"              : "Call a Push for the current song (Captains only, 3 per Regulation)",
         "resetEverything"   : "Hard reset: Wipe all settings, series history, and teams to default",
@@ -935,7 +931,7 @@
             poss    : currentPossessionSide,
             awayArr : awayArr,
             homeArr : homeArr,
-            result  : wasPush ? `${result.name} (Push)` : result.name,
+            result  : wasPush ? `Push: ${result.name}` : result.name,
             score   : `${match.scores.away}-${match.scores.home}`,
             period  : currentPeriod,
             otRound : match.otRound
@@ -1293,7 +1289,7 @@
                     const arg               = parts.slice(2).join(" ").toLowerCase();
                     const cmdKey            = Object.keys(COMMAND_DESCRIPTIONS).find(k => k.toLowerCase() === cmd);
                     const isHost            = (msg.sender === selfName);
-                    const publicCommands    = ["export", "flowchart", "readme", "playercard", "examplecard", "help", "whatis", "push"];
+                    const publicCommands    = ["export", "flowchart", "readme", "help", "whatis", "push"];
 
                     if (publicCommands.includes(cmd)) {
                         setTimeout(() => {
@@ -1331,8 +1327,6 @@
                                 else if (cmd === "help")        printHelp(cmdKey ? null : arg);
                                 else if (cmd === "flowchart")   chatMessage(`Flowchart: ${config.links.flowchart}`);
                                 else if (cmd === "readme")      chatMessage(`README: ${config.links.readme}`);
-                                else if (cmd === "playercard")  chatMessage(`Player Card: ${config.links.playerCard}`);
-                                else if (cmd === "examplecard") chatMessage(`Example Card: ${config.links.exampleCard}`);
                                 else if (cmd === "export")      downloadScoresheet();
                             }
                         }, config.delay);
@@ -1369,9 +1363,7 @@
                                     const cap1      = parseInt(input[0], 10);
                                     const cap2      = parseInt(input[1], 10);
                                     config.captains = [cap1, cap2];
-                                    const name1     = getPlayerNameAtTeamId(cap1);
-                                    const name2     = getPlayerNameAtTeamId(cap2);
-                                    systemMessage(`Captains: ${name1} (Slot ${cap1}) & ${name2} (Slot ${cap2})`);
+                                    systemMessage(`Captains: Slots ${cap1} and ${cap2}`);
                                 } else systemMessage("Error: Use /nfl setCaptain [1-4][5-8]");
                             }
                             else if (cmd === "setseries") {
@@ -1413,7 +1405,7 @@
                                     systemMessage("Series reset, all history wiped");
                                 }
                             }
-                            else if (cmd === "howto")   printHowTo();
+                            else if (cmd === "howto") printHowTo();
                         }, config.delay);
                     }
                 }

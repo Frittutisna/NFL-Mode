@@ -1,13 +1,11 @@
-# NFL Mode v4.0.0-beta
+# NFL Mode v4.0.1-beta
 
 ## TLDR
-- **Players**: Join the lobby, line up in the correct slot, and click Ready. Check the [Player Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png) or type `/nfl help` or `/nfl whatIs [term]` in chat if needed.
+- **Players**: Join the lobby, line up in the correct slot, and click Ready. You can also type `/nfl help` or `/nfl whatIs [term]` in the chat if needed.
 - **Hosts**: See the [Manual](#manual) below.
 
 ## Links
-- [Example Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Example.png)
 - [Flowchart](https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.png)
-- [Player Card](https://github.com/Frittutisna/NFL-Mode/blob/main/PowerPoint/Player.png)
 - [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js)
 
 ## Lobby
@@ -24,14 +22,14 @@
     <tbody>
         <tr>
             <td style="text-align:center"><strong>Regulation</strong></td>
-            <td style="text-align:center">13–24</td>
+            <td style="text-align:center">9–16</td>
             <td style="text-align:center" rowspan="2">20</td>
             <td style="text-align:center" rowspan="2">0–40</td>
             <td style="text-align:center" rowspan="2">Watched with Random Rig Distribution</td>
         </tr>
         <tr>
             <td style="text-align:center"><strong>Overtime</strong></td>
-            <td style="text-align:center">0–6</td>
+            <td style="text-align:center">0–4</td>
         </tr>
     </tbody>
 </table>
@@ -136,13 +134,13 @@ The team listed first on Challonge is the Away team and lines up 1-4
 
 ## Ending
 - **Mercy Rule**: Ends the game early if the trailing team can no longer mathematically catch up.
-- **Overtime**: Played if tied after Regulation; Away attacks first. Safety/Defensive TD on Song 25 wins immediately; otherwise, whoever leads after Song 26 or later wins.
-- **Tiebreakers**: Games tied after Song 30 end in a draw unless a winner is required; evaluated using Overtime results in order:
+- **Overtime**: Played if tied after Regulation; Away attacks first. Safety/Defensive TD on Song 17 wins immediately; otherwise, whoever leads after Song 18 or later wins.
+- **Tiebreakers**: Games tied after Song 20 end in a draw unless a winner is required; evaluated using Overtime results in order:
   1. **Weighted Total** (T1 and T2 count double)
   2. **T1s**
   3. **T2s**
   4. **T3s**
-  5. **Defending Team on Song 30**
+  5. **Defending Team on Song 20**
 
 ## Manual
 Only the lobby host needs the [Script](https://github.com/Frittutisna/NFL-Mode/blob/main/Script.js) installed with Tampermonkey:
