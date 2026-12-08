@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AMQ NFL Mode
 // @namespace    https://github.com/Frittutisna
-// @version      4.0.4-beta
+// @version      4.1.0-beta
 // @description  Script to track NFL Mode on AMQ
 // @author       Frittutisna
 // @match        https://*.animemusicquiz.com/*
@@ -855,18 +855,20 @@
         return `Win: ${favoredTeam} ${probPercent}%`;
     };
 
-    const generateSVG = (history, awayName, homeName) => {
+    const generateSVG = (history) => {
         if (!history || history.length === 0) return "";
 
         const width       = 900;
-        const height      = 240;
+        const height      = 210;
         const padL        = 48;
         const padR        = 24;
-        const padT        = 28;
-        const padB        = 32;
+        const padT        = 16;
+        const padB        = 28;
         const plotW       = width - padL - padR;
         const plotH       = height - padT - padB;
         const midY        = padT + plotH / 2;
+        const y75         = padT + plotH * 0.25;
+        const y25         = padT + plotH * 0.75;
         const awayColor   = "#1E88E5";
         const homeColor   = "#FF6D24";
         const data        = [0.5, ...history];
@@ -893,31 +895,14 @@
             linePath += ` C ${cX1.toFixed(1)} ${y0.toFixed(1)}, ${cX2.toFixed(1)} ${y1.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
         }
 
-        const firstX    = coords[0][0].toFixed(1);
-        const lastX     = coords[coords.length - 1][0].toFixed(1);
-        const areaPath  = `${linePath} L ${lastX} ${midY} L ${firstX} ${midY} Z`;
-        const y75       = padT + plotH * 0.25;
-        const y25       = padT + plotH * 0.75;
-
-        const circles = coords.map(([x, y], i) => {
-            const prob      = data[i];
-            const isAway    = prob >= 0.5;
-            const color     = isAway ? awayColor : homeColor;
-            const pct       = ((isAway ? prob : 1 - prob) * 100).toFixed(1);
-            const leader    = isAway ? awayName : homeName;
-            const label     = i === 0 ? "Kickoff: 50.0%" : `Song ${i}: ${leader} ${pct}%`;
-            const radius    = i === coords.length - 1 ? 5 : 3.2;
-
-            return `
-                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${color}" stroke="#12151C" stroke-width="1.5">
-                    <title>${label}</title>
-                </circle>`;
-        }).join('');
+        const firstX   = coords[0][0].toFixed(1);
+        const lastX    = coords[coords.length - 1][0].toFixed(1);
+        const areaPath = `${linePath} L ${lastX} ${midY} L ${firstX} ${midY} Z`;
 
         const xLabels = coords.map(([x], i) => {
             if (i === 0 || i === coords.length - 1 || i % 4 === 0) {
                 const txt = i === 0 ? "KO" : `S${i}`;
-                return `<text x="${x.toFixed(1)}" y="${height - 10}" fill="#64748B" font-size="11" font-weight="600" text-anchor="middle">${txt}</text>`;
+                return `<text x="${x.toFixed(1)}" y="${height - 8}" fill="#64748B" font-size="11" font-weight="600" text-anchor="middle">${txt}</text>`;
             }
 
             return "";
@@ -941,24 +926,17 @@
                         <stop offset="100%" stop-color="${homeColor}" stop-opacity="0.05"/>
                     </linearGradient>
                 </defs>
-                <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="#232936" stroke-width="1" />
-                <line x1="${padL}" y1="${y75}"  x2="${width - padR}" y2="${y75}"  stroke="#232936" stroke-width="1" stroke-dasharray="4 4" />
                 <line x1="${padL}" y1="${midY}" x2="${width - padR}" y2="${midY}" stroke="#475569" stroke-width="1.5" />
-                <line x1="${padL}" y1="${y25}"  x2="${width - padR}" y2="${y25}"  stroke="#232936" stroke-width="1" stroke-dasharray="4 4" />
-                <line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#232936" stroke-width="1" />
                 <text x="${padL - 8}" y="${padT + 4}" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">100%</text>
                 <text x="${padL - 8}" y="${y75 + 4}"  fill="#64748B" font-size="10" text-anchor="end">75%</text>
                 <text x="${padL - 8}" y="${midY + 4}" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="end">50%</text>
                 <text x="${padL - 8}" y="${y25 + 4}"  fill="#64748B" font-size="10" text-anchor="end">75%</text>
                 <text x="${padL - 8}" y="${padT + plotH + 4}" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">100%</text>
-                <text x="${padL + 10}" y="${padT + 18}" fill="${awayColor}" font-size="12" font-weight="800" letter-spacing="0.06em">${awayName.toUpperCase()}</text>
-                <text x="${padL + 10}" y="${padT + plotH - 8}" fill="${homeColor}" font-size="12" font-weight="800" letter-spacing="0.06em">${homeName.toUpperCase()}</text>
                 <path d="${areaPath}" fill="url(#away-grad)" clip-path="url(#away-clip)" />
                 <path d="${areaPath}" fill="url(#home-grad)" clip-path="url(#home-clip)" />
                 <path d="${linePath}" stroke="${awayColor}" stroke-width="2.75" fill="none" stroke-linecap="round" clip-path="url(#away-clip)" />
                 <path d="${linePath}" stroke="${homeColor}" stroke-width="2.75" fill="none" stroke-linecap="round" clip-path="url(#home-clip)" />
                 ${xLabels}
-                ${circles}
             </svg>
         `;
     };
@@ -1277,13 +1255,8 @@
         const safeAway                  = awayNameClean.replace(/[^a-z0-9]/gi, '_');
         const safeHome                  = homeNameClean.replace(/[^a-z0-9]/gi, '_');
         const fileName                  = `${y}${m}${d}-${effGameNum}-${safeAway}-${safeHome}.html`;
-        const graphSVG                  = generateSVG(match.winProbHistory, awayNameClean, homeNameClean);
+        const graphSVG                  = generateSVG(match.winProbHistory);
         const [finalAway, finalHome]    = lastScore.split('-').map(Number);
-        const awayWinner                = finalAway > finalHome;
-        const homeWinner                = finalHome > finalAway;
-        const lastProb                  = match.winProbHistory.length > 0 ? match.winProbHistory[match.winProbHistory.length - 1] : 0.5;
-        const probLeader                = lastProb >= 0.5 ? awayNameClean : homeNameClean;
-        const probValue                 = ((lastProb >= 0.5 ? lastProb : 1 - lastProb) * 100).toFixed(1);
 
         let html = `
         <!DOCTYPE html>
@@ -1296,7 +1269,6 @@
                 :root {
                     --bg-page       : #0B0E14;
                     --bg-card       : #131720;
-                    --bg-header     : #1A202C;
                     --bg-row-alt    : #161B26;
                     --border        : #252C3A;
                     --text-main     : #F1F5F9;
@@ -1317,7 +1289,7 @@
                     background-color    : var(--bg-page);
                     color               : var(--text-main);
                     font-family         : 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                    padding             : 28px 16px;
+                    padding             : 8px 16px;
                     line-height         : 1.4;
                 }
 
@@ -1326,7 +1298,7 @@
                     margin          : 0 auto;
                     display         : flex;
                     flex-direction  : column;
-                    gap             : 20px;
+                    gap             : 8px;
                 }
 
                 .card {
@@ -1338,12 +1310,12 @@
                 }
 
                 .scoreboard {
-                    display                 : grid;
-                    grid-template-columns   : 1fr auto 1fr;
-                    align-items             : center;
-                    padding                 : 24px 32px;
-                    background              : linear-gradient(180deg, #1B2230 0%, #131720 100%);
-                    position                : relative;
+                    display         : flex;
+                    justify-content : center;
+                    align-items     : center;
+                    padding         : 18px 24px;
+                    background      : linear-gradient(180deg, #1B2230 0%, #131720 100%);
+                    position        : relative;
                 }
 
                 .scoreboard::before {
@@ -1356,106 +1328,17 @@
                     background  : linear-gradient(90deg, var(--away-color) 0%, var(--away-color) 50%, var(--home-color) 50%, var(--home-color) 100%);
                 }
 
-                .team-block {
-                    display     : flex;
-                    align-items : center;
-                    gap         : 18px;
-                }
-
-                .team-block.away {justify-content: flex-start}
-
-                .team-block.home {
-                    justify-content : flex-end;
-                    text-align      : right;
-                }
-
-                .team-tag {
-                    font-size       : 11px;
-                    font-weight     : 800;
-                    letter-spacing  : 0.1em;
-                    text-transform  : uppercase;
-                    padding         : 3px 8px;
-                    border-radius   : 4px;
-                }
-
-                .away.team-tag {
-                    background  : var(--away-bg);
-                    color       : var(--away-color);
-                }
-
-                .home.team-tag {
-                    background  : var(--home-bg);
-                    color       : var(--home-color);
-                }
-
-                .team-name {
-                    font-size: 24px;
-                    font-weight: 800;
-                    letter-spacing: -0.02em;
-                }
-
-                .team-score {
-                    font-size               : 42px;
-                    font-weight             : 900;
+                .scoreboard-line {
+                    font-size               : 28px;
+                    font-weight             : 800;
+                    letter-spacing          : -0.02em;
                     font-variant-numeric    : tabular-nums;
-                    color                   : var(--text-muted);
+                    color                   : #FFFFFF;
                 }
 
-                .team-score.winner {color: #FFFFFF}
-
-                .match-meta {
-                    text-align      : center;
-                    padding         : 0 24px;
-                    border-left     : 1px solid var(--border);
-                    border-right    : 1px solid var(--border);
-                }
-
-                .match-badge {
-                    display         : inline-block;
-                    background      : #232A38;
-                    color           : #E2E8F0;
-                    font-size       : 11px;
-                    font-weight     : 700;
-                    letter-spacing  : 0.08em;
-                    text-transform  : uppercase;
-                    padding         : 4px 10px;
-                    border-radius   : 999px;
-                    margin-bottom   : 6px;
-                }
-
-                .match-sub {
-                    font-size   : 13px;
-                    color       : var(--text-muted);
-                    font-weight : 600;
-                }
-
-                .card-header {
-                    padding         : 14px 20px;
-                    background      : var(--bg-header);
-                    border-bottom   : 1px solid var(--border);
-                    display         : flex;
-                    justify-content : space-between;
-                    align-items     : center;
-                    font-size       : 12px;
-                    font-weight     : 800;
-                    letter-spacing  : 0.08em;
-                    text-transform  : uppercase;
-                    color           : #CBD5E1;
-                }
-
-                .prob-pill {
-                    background      : #0F172A;
-                    border          : 1px solid var(--border);
-                    padding         : 4px 10px;
-                    border-radius   : 6px;
-                    font-size       : 12px;
-                    color           : #F8FAFC;
-                    text-transform  : none;
-                    letter-spacing  : normal;
-                }
-
-                .graph-wrap {padding    : 12px 16px 8px}
-                .table-wrap {overflow-x : auto}
+                .scoreboard-dash    {margin     : 0 8px}
+                .graph-wrap         {padding    : 8px 12px 4px}
+                .table-wrap         {overflow-x : auto}
 
                 table {
                     width           : 100%;
@@ -1472,10 +1355,9 @@
                 thead th {
                     background      : #171D28;
                     color           : var(--text-muted);
-                    font-size       : 11px;
+                    font-size       : 12px;
                     font-weight     : 700;
-                    text-transform  : uppercase;
-                    letter-spacing  : 0.06em;
+                    letter-spacing  : 0.03em;
                     border-bottom   : 1px solid var(--border);
                 }
 
@@ -1492,13 +1374,11 @@
                 .period-banner td {
                     background      : #1E2533;
                     color           : #94A3B8;
-                    font-size       : 11px;
-                    font-weight     : 800;
-                    letter-spacing  : 0.08em;
-                    text-transform  : uppercase;
+                    font-size       : 12px;
+                    font-weight     : 700;
+                    letter-spacing  : 0.04em;
                     padding         : 8px;
-                    text-align      : left;
-                    padding-left    : 16px;
+                    text-align      : center;
                 }
 
                 tbody tr:nth-child(even)    {background: var(--bg-row-alt)}
@@ -1513,7 +1393,7 @@
                     display         : inline-block;
                     padding         : 2px 8px;
                     border-radius   : 4px;
-                    font-size       : 11px;
+                    font-size       : 12px;
                     font-weight     : 700;
                 }
 
@@ -1569,38 +1449,13 @@
         <body>
             <div class="container">
                 <div class="card scoreboard">
-                    <div class="team-block away">
-                        <div>
-                            <span class="team-tag">Away</span>
-                            <div class="team-name">${awayNameClean}</div>
-                        </div>
-                        <div class="team-score ${awayWinner ? 'winner' : ''}">${finalAway}</div>
-                    </div>
-                    <div class="match-meta">
-                        <div class="match-badge">Game ${effGameNum} • Final</div>
-                        <div class="match-sub">${lastSongDisplay} Songs Played</div>
-                    </div>
-                    <div class="team-block home">
-                        <div class="team-score ${homeWinner ? 'winner' : ''}">${finalHome}</div>
-                        <div>
-                            <span class="team-tag">Home</span>
-                            <div class="team-name">${homeNameClean}</div>
-                        </div>
-                    </div>
+                    <div class="scoreboard-line">${awayNameClean} ${finalAway}<span class="scoreboard-dash">-</span>${finalHome} ${homeNameClean}</div>
                 </div>
                 ${graphSVG ? `
                 <div class="card">
-                    <div class="card-header">
-                        <span>Win Probability</span>
-                        <span class="prob-pill">Final: <strong>${probLeader} ${probValue}%</strong></span>
-                    </div>
                     <div class="graph-wrap">${graphSVG}</div>
                 </div>` : ''}
                 <div class="card">
-                    <div class="card-header">
-                        <span>Play-by-Play Breakdown</span>
-                        <span>${awayNameClean} vs ${homeNameClean}</span>
-                    </div>
                     <div class="table-wrap">
                         <table>
                             <thead>
