@@ -1,17 +1,17 @@
 // ==UserScript==
 // @name         AMQ NFL Mode
 // @namespace    https://github.com/Frittutisna
-// @version      4.0.1-beta
+// @version      4.0.2-beta
 // @description  Script to track NFL Mode on AMQ
 // @author       Frittutisna
 // @match        https://*.animemusicquiz.com/*
 // @grant        GM_xmlhttpRequest
 // @connect      uguu.se
+// @connect      litterbox.catbox.moe
 // ==/UserScript==
 
 (function() {
     'use strict';
-
     let playersMap = {};
 
     let config = {
@@ -20,11 +20,10 @@
         hostId              : -1,
         teamNames           : {away: "Away", home: "Home"},
         captains            : [1, 5],
-        isSwapped           : false,
         knockout            : false,
         isTest              : false,
         seriesLength        : 3,
-        lengths             : {reg: 24, ot: 6},
+        lengths             : {reg: 16, ot: 4},
         seriesStats         : {awayWins: 0, homeWins: 0, draws: 0, history: []},
         links               : {
             readme          : "https://github.com/Frittutisna/NFL-Mode/blob/main/README.md",
@@ -112,11 +111,12 @@
         "setTeams"          : "Set team names (/nfl setTeams [Away] [Home])",
         "setTest"           : "Enable/disable loose lobby validation (/nfl setTest [true/false])",
         "start"             : "Start the game tracker",
-        "swap"              : "Swap Away and Home teams",
         "whatIs"            : "Explain a term or rule (/nfl whatIs [Term])"
     };
 
-    const uguuUrl = "https://uguu.se/upload.php";
+    const uguuUrl       = "https://uguu.se/upload.php";
+    const litterboxUrl  = "https://litterbox.catbox.moe/resources/internals/api.php";
+
     function uploadToUguu(blob) {
         return new Promise((resolve, reject) => {
             const formData = new FormData();
@@ -126,6 +126,7 @@
                 method      : "POST",
                 url         : uguuUrl,
                 data        : formData,
+                timeout     : 5000,
                 onload      : function(response) {
                     if (response.status >= 200 && response.status < 300) {
                         try {
@@ -142,6 +143,38 @@
                 onerror     : function(err)                                             {reject ("CORS/Network Error: " + err)},
                 ontimeout   : function()                                                {reject ("Request timed out")}
             });
+        });
+    }
+
+    function uploadToLitterbox(blob) {
+        return new Promise((resolve, reject) => {
+            const formData = new FormData();
+            formData.append("reqtype", "fileupload");
+            formData.append("time", "1h");
+            formData.append("fileToUpload", blob, "scorebug.jpg");
+
+            GM_xmlhttpRequest({
+                method      : "POST",
+                url         : litterboxUrl,
+                data        : formData,
+                timeout     : 5000,
+                onload      : function(response) {
+                    if (response.status >= 200 && response.status < 300) {
+                        const text = response.responseText.trim();
+                        if (text.startsWith("http")) resolve(text);
+                        else reject("Litterbox Upload Failed: " + text);
+                    } else reject("Litterbox HTTP Error: " + response.status);
+                },
+                onerror     : function(err) {reject("Litterbox CORS/Network Error: " + err)},
+                ontimeout   : function()    {reject("Litterbox Request timed out")}
+            });
+        });
+    }
+
+    function uploadScorebug(blob) {
+        return uploadToUguu(blob).catch(err => {
+            console.warn("Uguu upload failed, falling back to Litterbox:", err);
+            return uploadToLitterbox(blob);
         });
     }
 
@@ -266,16 +299,11 @@
     };
 
     const getArrowedTeamName = (side) => {
-        const isAway    = config.isSwapped ? side === 'home' : side === 'away';
-        const name      = config.teamNames[isAway ? 'away' : 'home'];
-        return isAway ? `← ${name}` : `${name} →`;
+        const name = config.teamNames[side];
+        return side === 'away' ? `← ${name}` : `${name} →`;
     };
 
-    const getCleanTeamName = (side) => {
-        const isAway    = config.isSwapped ? side === 'home' : side === 'away';
-        const name      = config.teamNames[isAway ? 'away' : 'home'];
-        return isAway ? `${name}` : `${name}`;
-    };
+    const getCleanTeamName = (side) => {return config.teamNames[side]};
 
     const updateLobbyName = (awayClean, homeClean) => {
         if (config.isTest) {
@@ -488,7 +516,6 @@
         config.hostId       = -1;
         config.teamNames    = {away: "Away", home: "Home"};
         config.captains     = [1, 5];
-        config.isSwapped    = false;
         config.knockout     = false;
         config.isTest       = false;
         config.seriesLength = 3;
@@ -500,22 +527,16 @@
     const getSeriesReport = (winnerSide) => {
         if (config.seriesLength <= 1) return "";
 
-        const finalScoreStr = config.isSwapped ? `${match.scores.home}-${match.scores.away}` : `${match.scores.away}-${match.scores.home}`;
+        const finalScoreStr = `${match.scores.away}-${match.scores.home}`;
         const tempHistory   = [...config.seriesStats.history, finalScoreStr];
 
         let tAwayWins   = config.seriesStats.awayWins;
         let tHomeWins   = config.seriesStats.homeWins;
         let tDraws      = config.seriesStats.draws;
 
-        let actualWinnerSide = winnerSide;
-        if (config.isSwapped) {
-            if      (winnerSide === 'away') actualWinnerSide = 'home';
-            else if (winnerSide === 'home') actualWinnerSide = 'away';
-        }
-
-        if      (actualWinnerSide === 'away')   tAwayWins++;
-        else if (actualWinnerSide === 'home')   tHomeWins++;
-        else                                    tDraws++;
+        if      (winnerSide === 'away')   tAwayWins++;
+        else if (winnerSide === 'home')   tHomeWins++;
+        else                              tDraws++;
 
         const awayPoints    = tAwayWins + (tDraws * 0.5);
         const homePoints    = tHomeWins + (tDraws * 0.5);
@@ -555,18 +576,12 @@
         let seriesFinished  = false;
 
         if (config.seriesLength > 1) {
-            const finalScoreStr = config.isSwapped ? `${match.scores.home}-${match.scores.away}` : `${match.scores.away}-${match.scores.home}`;
+            const finalScoreStr = `${match.scores.away}-${match.scores.home}`;
             config.seriesStats.history.push(finalScoreStr);
 
-            let actualWinnerSide = winnerSide;
-            if (config.isSwapped) {
-                if      (winnerSide === 'away') actualWinnerSide = 'home';
-                else if (winnerSide === 'home') actualWinnerSide = 'away';
-            }
-
-            if      (actualWinnerSide === 'away') config.seriesStats.awayWins++;
-            else if (actualWinnerSide === 'home') config.seriesStats.homeWins++;
-            else                                  config.seriesStats.draws++;
+            if      (winnerSide === 'away') config.seriesStats.awayWins++;
+            else if (winnerSide === 'home') config.seriesStats.homeWins++;
+            else                            config.seriesStats.draws++;
 
             const awayPoints    = config.seriesStats.awayWins + (config.seriesStats.draws * 0.5);
             const homePoints    = config.seriesStats.homeWins + (config.seriesStats.draws * 0.5);
@@ -589,7 +604,6 @@
 
         if (!seriesFinished) {
             config.gameNumber++;
-            config.isSwapped = !config.isSwapped;
 
             if (config.seriesLength === 3 && config.gameNumber === 3) {
                 const sStats    = config.seriesStats;
@@ -888,8 +902,8 @@
             }
         };
 
-        const awaySlots = config.isSwapped ? gameConfig.homeSlots : gameConfig.awaySlots;
-        const homeSlots = config.isSwapped ? gameConfig.awaySlots : gameConfig.homeSlots;
+        const awaySlots = gameConfig.awaySlots;
+        const homeSlots = gameConfig.homeSlots;
 
         const awayArr = awaySlots.map(slotId => checkSlot(slotId) ? 1 : 0);
         const homeArr = homeSlots.map(slotId => checkSlot(slotId) ? 1 : 0);
@@ -903,10 +917,8 @@
         if      (result.team === "offense") match.scores[match.possession] += result.pts;
         else if (result.team === "defense") match.scores[match.possession === 'away' ? 'home' : 'away'] += result.pts;
         
-        match.possession = match.possession === 'away' ? 'home' : 'away';
-
+        match.possession    = match.possession === 'away' ? 'home' : 'away';
         let displayScoreStr = `${match.scores.away}-${match.scores.home}`;
-        if (config.isSwapped) displayScoreStr = `${match.scores.home}-${match.scores.away}`;
 
         let subjectSide = currentPossessionSide;
         if (result.name !== "Punt" && result.team === 'defense') subjectSide = currentPossessionSide === 'away' ? 'home' : 'away';
@@ -1022,11 +1034,6 @@
             let awayPushesDisp  = match.pushes.away;
             let homePushesDisp  = match.pushes.home;
 
-            if (config.isSwapped) {
-                awayNameDisp    = config.teamNames.home;
-                homeNameDisp    = config.teamNames.away;
-            }
-
             let periodText  = "H1";
             let songNumDisp = match.songNumber + 1;
             
@@ -1054,9 +1061,9 @@
             };
 
             const scorebugPromise = new Promise((resolve, reject) => {
-                const timer = setTimeout(() => reject("Timeout"), 5000);
+                const timer = setTimeout(() => reject("Timeout"), 8000);
                 drawScorebug(scorebugData)
-                    .then   (blob   => uploadToUguu(blob))
+                    .then   (blob   => uploadScorebug(blob))
                     .then   (link   => {clearTimeout(timer); resolve(link)})
                     .catch  (err    => {clearTimeout(timer); reject(err)});
             });
@@ -1097,36 +1104,22 @@
         const aPts          = sStats.awayWins + (sStats.draws * 0.5);
         const hPts          = sStats.homeWins + (sStats.draws * 0.5);
         const winThreshold  = config.seriesLength / 2;
+        let isSeriesOver    = (aPts > winThreshold || hPts > winThreshold || sStats.history.length >= config.seriesLength);
+        let effGameNum      = config.gameNumber;
 
-        let isSeriesOver = (aPts > winThreshold || hPts > winThreshold || sStats.history.length >= config.seriesLength);
+        if (!match.isActive && !isSeriesOver)   effGameNum = config.gameNumber - 1;
+        if (effGameNum < 1)                     effGameNum = 1;
 
-        let effGameNum = config.gameNumber;
-        let effSwapped = config.isSwapped;
-
-        if (!match.isActive) {
-            if (!isSeriesOver) {
-                effGameNum = config.gameNumber - 1;
-                if (config.seriesLength > 1) effSwapped = !config.isSwapped;
-            }
-        }
-
-        if (effGameNum < 1) effGameNum = 1;
-
-        const getEffCleanName = (side) => {
-            if (effSwapped) return side === 'away' ? config.teamNames.home : config.teamNames.away;
-            return config.teamNames[side];
-        };
-
-        const awayNameClean = getEffCleanName('away');
-        const homeNameClean = getEffCleanName('home');
+        const awayNameClean = config.teamNames.away;
+        const homeNameClean = config.teamNames.home;
 
         const lastEntry         = match.history[match.history.length - 1];
         const lastSongDisplay   = lastEntry.song;
         const lastScore         = lastEntry.score;
         const titleStr          = `Game ${effGameNum} (${lastSongDisplay}): ${awayNameClean} ${lastScore} ${homeNameClean}`;
 
-        const awaySlots = effSwapped ? gameConfig.homeSlots : gameConfig.awaySlots;
-        const homeSlots = effSwapped ? gameConfig.awaySlots : gameConfig.homeSlots;
+        const awaySlots = gameConfig.awaySlots;
+        const homeSlots = gameConfig.homeSlots;
 
         const awayHeaderTitle = `${awayNameClean}`;
         const homeHeaderTitle = `${homeNameClean}`;
@@ -1172,7 +1165,7 @@
                         <th>${awayNameClean}</th>
                         <th>${homeNameClean}</th>
                     </tr>
-                    <tr><td colspan="13" style="font-weight: bold;">Regulation: Up to 24 Songs with Mercy Rule</td></tr>
+                    <tr><td colspan="13" style="font-weight: bold;">Regulation: Up to ${config.lengths.reg} Songs with Mercy Rule</td></tr>
                 </thead>
                 <tbody>
         `;
@@ -1181,7 +1174,7 @@
 
         match.history.forEach(row => {
             if (row.period === 'OVERTIME' && !otBannerAdded) {
-                html += `<tr><td colspan="13" style="font-weight: bold;">Overtime: Up to 6 Songs with Sudden Death</td></tr>`;
+                html += `<tr><td colspan="13" style="font-weight: bold;">Overtime: Up to ${config.lengths.ot} Songs with Sudden Death</td></tr>`;
                 otBannerAdded = true;
             }
 
@@ -1306,9 +1299,7 @@
                                     }
 
                                     if (!config.captains.includes(senderSlot)) return;
-
-                                    const awaySlots = config.isSwapped                  ? gameConfig.homeSlots  : gameConfig.awaySlots;
-                                    const side      = awaySlots.includes(senderSlot)    ? 'away'                : 'home';
+                                    const side = gameConfig.awaySlots.includes(senderSlot) ? 'away' : 'home';
 
                                     if (match.pushes[side] > 0) {
                                         match.pushes[side]--;
@@ -1381,10 +1372,6 @@
                                 if (b !== null) {config.isTest = b; systemMessage(`Test Mode: ${b}`)}
                                 else systemMessage("Error: Use /nfl setTest [true/false]");
                             }
-                            else if (cmd === "swap") {
-                                config.isSwapped = !config.isSwapped;
-                                systemMessage(`Swapped: ${getCleanTeamName('away')} is now the Away team`);
-                            }
                             else if (cmd === "resetgame") {
                                 if (match.isActive || match.history.length > 0) {
                                     match.isActive = false;
@@ -1399,7 +1386,6 @@
                                     match.isActive      = false;
                                     resetMatchData();
                                     config.gameNumber   = 1;
-                                    config.isSwapped    = false;
                                     config.seriesStats  = {awayWins: 0, homeWins: 0, draws: 0, history: []};
                                     playersMap          = {};
                                     systemMessage("Series reset, all history wiped");

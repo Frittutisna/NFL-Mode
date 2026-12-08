@@ -1,8 +1,13 @@
-# NFL Mode v4.0.1-beta
+# NFL Mode v4.0.2-beta
 
 ## TLDR
 - **Players**: Join the lobby, line up in the correct slot, and click Ready. You can also type `/nfl help` or `/nfl whatIs [term]` in the chat if needed.
 - **Hosts**: See the [Manual](#manual) below.
+
+## Changelogs
+1. Changed game length from 24+16 to 16+4
+2. Removed swap mechanics
+3. Added Litterbox backup
 
 ## Links
 - [Flowchart](https://github.com/Frittutisna/NFL-Mode/blob/main/Flowchart/Flowchart.png)
