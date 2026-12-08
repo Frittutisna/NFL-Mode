@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AMQ NFL Mode
 // @namespace    https://github.com/Frittutisna
-// @version      4.0.3-beta
+// @version      4.0.4-beta
 // @description  Script to track NFL Mode on AMQ
 // @author       Frittutisna
 // @match        https://*.animemusicquiz.com/*
@@ -858,43 +858,107 @@
     const generateSVG = (history, awayName, homeName) => {
         if (!history || history.length === 0) return "";
 
-        const width         = 800;
-        const height        = 200;
-        const padding       = 10;
-        const data          = [0.5, ...history];
-        const pointsCount   = data.length;
-        const stepX         = (width - 2 * padding) / (pointsCount - 1 || 1);
+        const width       = 900;
+        const height      = 240;
+        const padL        = 48;
+        const padR        = 24;
+        const padT        = 28;
+        const padB        = 32;
+        const plotW       = width - padL - padR;
+        const plotH       = height - padT - padB;
+        const midY        = padT + plotH / 2;
+        const awayColor   = "#1E88E5";
+        const homeColor   = "#FF6D24";
+        const data        = [0.5, ...history];
+        const pointsCount = data.length;
+        const stepX       = plotW / (pointsCount - 1 || 1);
 
         const getCoord = (val, index) => {
-            const x = padding + index * stepX;
-            const y = (height - padding) - val * (height - 2 * padding);
+            const x = padL + index * stepX;
+            const y = padT + (1 - val) * plotH;
 
             return [x, y];
         };
 
-        let d = `M ${getCoord(data[0], 0)[0]} ${getCoord(data[0], 0)[1]}`;
+        const coords = data.map((val, i) => getCoord(val, i));
+        let linePath = `M ${coords[0][0].toFixed(1)} ${coords[0][1].toFixed(1)}`;
 
-        for (let i = 0; i < data.length - 1; i++) {
-            const [x0, y0] = getCoord(data[i], i);
-            const [x1, y1] = getCoord(data[i+1], i+1);
+        for (let i = 0; i < coords.length - 1; i++) {
+            const [x0, y0] = coords[i];
+            const [x1, y1] = coords[i + 1];
 
-            const cX1 = x0 + (x1 - x0) * 0.5;
-            const cY1 = y0;
-            const cX2 = x1 - (x1 - x0) * 0.5;
-            const cY2 = y1;
+            const cX1 = x0 + (x1 - x0) * 0.45;
+            const cX2 = x1 - (x1 - x0) * 0.45;
 
-            d += ` C ${cX1} ${cY1}, ${cX2} ${cY2}, ${x1} ${y1}`;
+            linePath += ` C ${cX1.toFixed(1)} ${y0.toFixed(1)}, ${cX2.toFixed(1)} ${y1.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
         }
 
-        const midY = height / 2;
+        const firstX    = coords[0][0].toFixed(1);
+        const lastX     = coords[coords.length - 1][0].toFixed(1);
+        const areaPath  = `${linePath} L ${lastX} ${midY} L ${firstX} ${midY} Z`;
+        const y75       = padT + plotH * 0.25;
+        const y25       = padT + plotH * 0.75;
+
+        const circles = coords.map(([x, y], i) => {
+            const prob      = data[i];
+            const isAway    = prob >= 0.5;
+            const color     = isAway ? awayColor : homeColor;
+            const pct       = ((isAway ? prob : 1 - prob) * 100).toFixed(1);
+            const leader    = isAway ? awayName : homeName;
+            const label     = i === 0 ? "Kickoff: 50.0%" : `Song ${i}: ${leader} ${pct}%`;
+            const radius    = i === coords.length - 1 ? 5 : 3.2;
+
+            return `
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${color}" stroke="#12151C" stroke-width="1.5">
+                    <title>${label}</title>
+                </circle>`;
+        }).join('');
+
+        const xLabels = coords.map(([x], i) => {
+            if (i === 0 || i === coords.length - 1 || i % 4 === 0) {
+                const txt = i === 0 ? "KO" : `S${i}`;
+                return `<text x="${x.toFixed(1)}" y="${height - 10}" fill="#64748B" font-size="11" font-weight="600" text-anchor="middle">${txt}</text>`;
+            }
+
+            return "";
+        }).join('');
 
         return `
-            <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" style="display:block; margin: 10px auto; background: white;">
-                <line x1="${padding}" y1="${midY}" x2="${width - padding}" y2="${midY}" stroke="lightgrey" stroke-width="2" />
-                <line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="lightgrey" stroke-width="2" />
-                <path d="${d}" stroke="black" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="${padding + 5}" y="${padding + 12}" font-family="sans-serif" font-size="12">${awayName}</text>
-                <text x="${padding + 5}" y="${height - padding - 5}" font-family="sans-serif" font-size="12">${homeName}</text>
+            <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto; display:block; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+                <defs>
+                    <clipPath id="away-clip">
+                        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH / 2}" />
+                    </clipPath>
+                    <clipPath id="home-clip">
+                        <rect x="${padL}" y="${midY}" width="${plotW}" height="${plotH / 2}" />
+                    </clipPath>
+                    <linearGradient id="away-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="${awayColor}" stop-opacity="0.45"/>
+                        <stop offset="100%" stop-color="${awayColor}" stop-opacity="0.05"/>
+                    </linearGradient>
+                    <linearGradient id="home-grad" x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="0%" stop-color="${homeColor}" stop-opacity="0.45"/>
+                        <stop offset="100%" stop-color="${homeColor}" stop-opacity="0.05"/>
+                    </linearGradient>
+                </defs>
+                <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="#232936" stroke-width="1" />
+                <line x1="${padL}" y1="${y75}"  x2="${width - padR}" y2="${y75}"  stroke="#232936" stroke-width="1" stroke-dasharray="4 4" />
+                <line x1="${padL}" y1="${midY}" x2="${width - padR}" y2="${midY}" stroke="#475569" stroke-width="1.5" />
+                <line x1="${padL}" y1="${y25}"  x2="${width - padR}" y2="${y25}"  stroke="#232936" stroke-width="1" stroke-dasharray="4 4" />
+                <line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="#232936" stroke-width="1" />
+                <text x="${padL - 8}" y="${padT + 4}" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">100%</text>
+                <text x="${padL - 8}" y="${y75 + 4}"  fill="#64748B" font-size="10" text-anchor="end">75%</text>
+                <text x="${padL - 8}" y="${midY + 4}" fill="#94A3B8" font-size="10" font-weight="700" text-anchor="end">50%</text>
+                <text x="${padL - 8}" y="${y25 + 4}"  fill="#64748B" font-size="10" text-anchor="end">75%</text>
+                <text x="${padL - 8}" y="${padT + plotH + 4}" fill="#64748B" font-size="10" font-weight="600" text-anchor="end">100%</text>
+                <text x="${padL + 10}" y="${padT + 18}" fill="${awayColor}" font-size="12" font-weight="800" letter-spacing="0.06em">${awayName.toUpperCase()}</text>
+                <text x="${padL + 10}" y="${padT + plotH - 8}" fill="${homeColor}" font-size="12" font-weight="800" letter-spacing="0.06em">${homeName.toUpperCase()}</text>
+                <path d="${areaPath}" fill="url(#away-grad)" clip-path="url(#away-clip)" />
+                <path d="${areaPath}" fill="url(#home-grad)" clip-path="url(#home-clip)" />
+                <path d="${linePath}" stroke="${awayColor}" stroke-width="2.75" fill="none" stroke-linecap="round" clip-path="url(#away-clip)" />
+                <path d="${linePath}" stroke="${homeColor}" stroke-width="2.75" fill="none" stroke-linecap="round" clip-path="url(#home-clip)" />
+                ${xLabels}
+                ${circles}
             </svg>
         `;
     };
@@ -1195,100 +1259,412 @@
         if (!match.isActive && !isSeriesOver)   effGameNum = config.gameNumber - 1;
         if (effGameNum < 1)                     effGameNum = 1;
 
-        const awayNameClean     = config.teamNames.away;
-        const homeNameClean     = config.teamNames.home;
-        const lastEntry         = match.history[match.history.length - 1];
-        const lastSongDisplay   = lastEntry.song;
-        const lastScore         = lastEntry.score;
-        const titleStr          = `Game ${effGameNum} (${lastSongDisplay}): ${awayNameClean} ${lastScore} ${homeNameClean}`;
-        const awaySlots         = gameConfig.awaySlots;
-        const homeSlots         = gameConfig.homeSlots;
-        const awayHeaderTitle   = `${awayNameClean}`;
-        const homeHeaderTitle   = `${homeNameClean}`;
-        const subHeaders        = gameConfig.posNames;
-        const date              = new Date();
-        const y                 = date.getFullYear().toString().slice(-2);
-        const m                 = String(date.getMonth() + 1).padStart(2, '0');
-        const d                 = String(date.getDate()).padStart(2, '0');
-        const safeAway          = awayNameClean.replace(/[^a-z0-9]/gi, '_');
-        const safeHome          = homeNameClean.replace(/[^a-z0-9]/gi, '_');
-        const fileName          = `${y}${m}${d}-${effGameNum}-${safeAway}-${safeHome}.html`;
-        const graphSVG          = generateSVG(match.winProbHistory, awayNameClean, homeNameClean);
+        const awayNameClean             = config.teamNames.away;
+        const homeNameClean             = config.teamNames.home;
+        const lastEntry                 = match.history[match.history.length - 1];
+        const lastSongDisplay           = lastEntry.song;
+        const lastScore                 = lastEntry.score;
+        const titleStr                  = `Game ${effGameNum} (${lastSongDisplay}): ${awayNameClean} ${lastScore} ${homeNameClean}`;
+        const awaySlots                 = gameConfig.awaySlots;
+        const homeSlots                 = gameConfig.homeSlots;
+        const awayHeaderTitle           = `${awayNameClean}`;
+        const homeHeaderTitle           = `${homeNameClean}`;
+        const subHeaders                = gameConfig.posNames;
+        const date                      = new Date();
+        const y                         = date.getFullYear().toString().slice(-2);
+        const m                         = String(date.getMonth() + 1).padStart(2, '0');
+        const d                         = String(date.getDate()).padStart(2, '0');
+        const safeAway                  = awayNameClean.replace(/[^a-z0-9]/gi, '_');
+        const safeHome                  = homeNameClean.replace(/[^a-z0-9]/gi, '_');
+        const fileName                  = `${y}${m}${d}-${effGameNum}-${safeAway}-${safeHome}.html`;
+        const graphSVG                  = generateSVG(match.winProbHistory, awayNameClean, homeNameClean);
+        const [finalAway, finalHome]    = lastScore.split('-').map(Number);
+        const awayWinner                = finalAway > finalHome;
+        const homeWinner                = finalHome > finalAway;
+        const lastProb                  = match.winProbHistory.length > 0 ? match.winProbHistory[match.winProbHistory.length - 1] : 0.5;
+        const probLeader                = lastProb >= 0.5 ? awayNameClean : homeNameClean;
+        const probValue                 = ((lastProb >= 0.5 ? lastProb : 1 - lastProb) * 100).toFixed(1);
 
         let html = `
-        <html>
+        <!DOCTYPE html>
+        <html lang="en">
         <head>
             <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>${titleStr}</title>
             <style>
-                body    {font-family: sans-serif; padding: 20px;}
-                table   {border-collapse: collapse; text-align: center; margin: 0 auto;}
-                th, td  {border: 1px solid black; padding: 8px;}
-                .graph-container { text-align: center; margin: 10px 0; }
+                :root {
+                    --bg-page       : #0B0E14;
+                    --bg-card       : #131720;
+                    --bg-header     : #1A202C;
+                    --bg-row-alt    : #161B26;
+                    --border        : #252C3A;
+                    --text-main     : #F1F5F9;
+                    --text-muted    : #94A3B8;
+                    --away-color    : #1E88E5;
+                    --away-bg       : rgba(30, 136, 229, 0.16);
+                    --home-color    : #FF6D24;
+                    --home-bg       : rgba(255, 109, 36, 0.16);
+                }
+
+                * {
+                    box-sizing  : border-box;
+                    margin      : 0;
+                    padding     : 0;
+                }
+
+                body {
+                    background-color    : var(--bg-page);
+                    color               : var(--text-main);
+                    font-family         : 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    padding             : 28px 16px;
+                    line-height         : 1.4;
+                }
+
+                .container {
+                    max-width       : 1020px;
+                    margin          : 0 auto;
+                    display         : flex;
+                    flex-direction  : column;
+                    gap             : 20px;
+                }
+
+                .card {
+                    background      : var(--bg-card);
+                    border          : 1px solid var(--border);
+                    border-radius   : 12px;
+                    overflow        : hidden;
+                    box-shadow      : 0 10px 25px rgba(0, 0, 0, 0.45);
+                }
+
+                .scoreboard {
+                    display                 : grid;
+                    grid-template-columns   : 1fr auto 1fr;
+                    align-items             : center;
+                    padding                 : 24px 32px;
+                    background              : linear-gradient(180deg, #1B2230 0%, #131720 100%);
+                    position                : relative;
+                }
+
+                .scoreboard::before {
+                    content     : "";
+                    position    : absolute;
+                    top         : 0;
+                    left        : 0;
+                    right       : 0;
+                    height      : 4px;
+                    background  : linear-gradient(90deg, var(--away-color) 0%, var(--away-color) 50%, var(--home-color) 50%, var(--home-color) 100%);
+                }
+
+                .team-block {
+                    display     : flex;
+                    align-items : center;
+                    gap         : 18px;
+                }
+
+                .team-block.away {justify-content: flex-start}
+
+                .team-block.home {
+                    justify-content : flex-end;
+                    text-align      : right;
+                }
+
+                .team-tag {
+                    font-size       : 11px;
+                    font-weight     : 800;
+                    letter-spacing  : 0.1em;
+                    text-transform  : uppercase;
+                    padding         : 3px 8px;
+                    border-radius   : 4px;
+                }
+
+                .away.team-tag {
+                    background  : var(--away-bg);
+                    color       : var(--away-color);
+                }
+
+                .home.team-tag {
+                    background  : var(--home-bg);
+                    color       : var(--home-color);
+                }
+
+                .team-name {
+                    font-size: 24px;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                }
+
+                .team-score {
+                    font-size               : 42px;
+                    font-weight             : 900;
+                    font-variant-numeric    : tabular-nums;
+                    color                   : var(--text-muted);
+                }
+
+                .team-score.winner {color: #FFFFFF}
+
+                .match-meta {
+                    text-align      : center;
+                    padding         : 0 24px;
+                    border-left     : 1px solid var(--border);
+                    border-right    : 1px solid var(--border);
+                }
+
+                .match-badge {
+                    display         : inline-block;
+                    background      : #232A38;
+                    color           : #E2E8F0;
+                    font-size       : 11px;
+                    font-weight     : 700;
+                    letter-spacing  : 0.08em;
+                    text-transform  : uppercase;
+                    padding         : 4px 10px;
+                    border-radius   : 999px;
+                    margin-bottom   : 6px;
+                }
+
+                .match-sub {
+                    font-size   : 13px;
+                    color       : var(--text-muted);
+                    font-weight : 600;
+                }
+
+                .card-header {
+                    padding         : 14px 20px;
+                    background      : var(--bg-header);
+                    border-bottom   : 1px solid var(--border);
+                    display         : flex;
+                    justify-content : space-between;
+                    align-items     : center;
+                    font-size       : 12px;
+                    font-weight     : 800;
+                    letter-spacing  : 0.08em;
+                    text-transform  : uppercase;
+                    color           : #CBD5E1;
+                }
+
+                .prob-pill {
+                    background      : #0F172A;
+                    border          : 1px solid var(--border);
+                    padding         : 4px 10px;
+                    border-radius   : 6px;
+                    font-size       : 12px;
+                    color           : #F8FAFC;
+                    text-transform  : none;
+                    letter-spacing  : normal;
+                }
+
+                .graph-wrap {padding    : 12px 16px 8px}
+                .table-wrap {overflow-x : auto}
+
+                table {
+                    width           : 100%;
+                    border-collapse : collapse;
+                    text-align      : center;
+                    font-size       : 13px;
+                }
+
+                th, td {
+                    padding         : 10px 8px;
+                    border-bottom   : 1px solid var(--border);
+                }
+
+                thead th {
+                    background      : #171D28;
+                    color           : var(--text-muted);
+                    font-size       : 11px;
+                    font-weight     : 700;
+                    text-transform  : uppercase;
+                    letter-spacing  : 0.06em;
+                    border-bottom   : 1px solid var(--border);
+                }
+
+                .th-away {
+                    border-top  : 3px solid var(--away-color);
+                    color       : #90CAF9;
+                }
+
+                .th-home {
+                    border-top  : 3px solid var(--home-color);
+                    color       : #FFAB91;
+                }
+
+                .period-banner td {
+                    background      : #1E2533;
+                    color           : #94A3B8;
+                    font-size       : 11px;
+                    font-weight     : 800;
+                    letter-spacing  : 0.08em;
+                    text-transform  : uppercase;
+                    padding         : 8px;
+                    text-align      : left;
+                    padding-left    : 16px;
+                }
+
+                tbody tr:nth-child(even)    {background: var(--bg-row-alt)}
+                tbody tr:hover              {background: #1E2636}
+
+                .song-num {
+                    font-weight : 700;
+                    color       : var(--text-muted);
+                }
+
+                .poss-pill {
+                    display         : inline-block;
+                    padding         : 2px 8px;
+                    border-radius   : 4px;
+                    font-size       : 11px;
+                    font-weight     : 700;
+                }
+
+                .poss-away {
+                    background  : var(--away-bg);
+                    color       : #64B5F6;
+                }
+
+                .poss-home {
+                    background  : var(--home-bg);
+                    color       : #FF8A65;
+                }
+
+                .hit-badge {
+                    display         : inline-flex;
+                    align-items     : center;
+                    justify-content : center;
+                    width           : 22px;
+                    height          : 22px;
+                    border-radius   : 5px;
+                    font-weight     : 800;
+                    font-size       : 12px;
+                }
+
+                .hit-away {
+                    background  : var(--away-color);
+                    color       : #FFF;
+                }
+
+                .hit-home {
+                    background  : var(--home-color);
+                    color       : #FFF;
+                }
+
+                .hit-double {box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35)}
+
+                .result-cell {
+                    font-weight : 700;
+                    color       : #E2E8F0;
+                }
+
+                .result-score {color: #38BDF8}
+
+                .score-cell {
+                    font-weight             : 800;
+                    font-variant-numeric    : tabular-nums;
+                    font-size               : 14px;
+                }
+
+                .divider-left {border-left: 1px solid var(--border)}
             </style>
         </head>
         <body>
-            <table>
-                <thead>
-                    <tr><th colspan="13" style="font-size: 1.5em; font-weight: bold;">${titleStr}</th></tr>
-                    <tr><td colspan="13" class="graph-container">${graphSVG}</td></tr>
-                    <tr>
-                        <th rowspan="2">Song</th>
-                        <th rowspan="2">Possession</th>
-                        <th colspan="4">${awayHeaderTitle}</th>
-                        <th colspan="4">${homeHeaderTitle}</th>
-                        <th rowspan="2">Result</th>
-                        <th colspan="2">Score</th>
-                    </tr>
-                    <tr>
-                        ${subHeaders.map(h => `<th>${h}</th>`).join('')}
-                        ${subHeaders.map(h => `<th>${h}</th>`).join('')}
-                        <th>${awayNameClean}</th>
-                        <th>${homeNameClean}</th>
-                    </tr>
-                    <tr><td colspan="13" style="font-weight: bold;">Regulation: Up to ${config.lengths.reg} Songs with Mercy Rule</td></tr>
-                </thead>
-                <tbody>
+            <div class="container">
+                <div class="card scoreboard">
+                    <div class="team-block away">
+                        <div>
+                            <span class="team-tag">Away</span>
+                            <div class="team-name">${awayNameClean}</div>
+                        </div>
+                        <div class="team-score ${awayWinner ? 'winner' : ''}">${finalAway}</div>
+                    </div>
+                    <div class="match-meta">
+                        <div class="match-badge">Game ${effGameNum} • Final</div>
+                        <div class="match-sub">${lastSongDisplay} Songs Played</div>
+                    </div>
+                    <div class="team-block home">
+                        <div class="team-score ${homeWinner ? 'winner' : ''}">${finalHome}</div>
+                        <div>
+                            <span class="team-tag">Home</span>
+                            <div class="team-name">${homeNameClean}</div>
+                        </div>
+                    </div>
+                </div>
+                ${graphSVG ? `
+                <div class="card">
+                    <div class="card-header">
+                        <span>Win Probability</span>
+                        <span class="prob-pill">Final: <strong>${probLeader} ${probValue}%</strong></span>
+                    </div>
+                    <div class="graph-wrap">${graphSVG}</div>
+                </div>` : ''}
+                <div class="card">
+                    <div class="card-header">
+                        <span>Play-by-Play Breakdown</span>
+                        <span>${awayNameClean} vs ${homeNameClean}</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">Song</th>
+                                    <th rowspan="2">Possession</th>
+                                    <th colspan="4" class="th-away divider-left">${awayHeaderTitle}</th>
+                                    <th colspan="4" class="th-home divider-left">${homeHeaderTitle}</th>
+                                    <th rowspan="2" class="divider-left">Play Result</th>
+                                    <th colspan="2" class="divider-left">Score</th>
+                                </tr>
+                                <tr>
+                                    ${subHeaders.map((h, i) => `<th class="${i === 0 ? 'divider-left' : ''}">${h}</th>`).join('')}
+                                    ${subHeaders.map((h, i) => `<th class="${i === 0 ? 'divider-left' : ''}">${h}</th>`).join('')}
+                                    <th class="divider-left">${awayNameClean.substring(0, 3).toUpperCase()}</th>
+                                    <th>${homeNameClean.substring(0, 3).toUpperCase()}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="period-banner"><td colspan="13">Regulation</td></tr>
         `;
 
         let otBannerAdded = false;
 
         match.history.forEach(row => {
             if (row.period === 'OVERTIME' && !otBannerAdded) {
-                html += `<tr><td colspan="13" style="font-weight: bold;">Overtime: Up to ${config.lengths.ot} Songs with Sudden Death</td></tr>`;
+                html += `<tr class="period-banner"><td colspan="13">Overtime</td></tr>`;
                 otBannerAdded = true;
             }
 
-            const possName                  = row.poss === 'away' ? awayNameClean : homeNameClean;
+            const isAwayPoss                = row.poss === 'away';
+            const possName                  = isAwayPoss ? awayNameClean : homeNameClean;
             const [scoreAway, scoreHome]    = row.score.split('-').map(Number);
-            const displaySong               = row.period === 'OVERTIME' ? row.otRound : row.song;
+            const displaySong               = row.period === 'OVERTIME' ? `OT ${row.otRound}` : row.song;
+            const isScoringPlay             = !row.result.includes("Punt");
 
-            const generateCells = (patternArr, slots) => {
+            const generateCells = (patternArr, slots, sideClass) => {
                 return patternArr.map((isCorrect, index) => {
-                    if (isCorrect === 0) return `<td></td>`;
+                    const divClass = index === 0 ? ' class="divider-left"' : '';
+                    if (isCorrect === 0) return `<td${divClass}></td>`;
 
                     const slotId        = slots[index];
                     const isDoubleRole  = gameConfig.doubleSlots.includes(slotId);
+                    const pts           = isDoubleRole ? gameConfig.doubleMultiplier : 1;
 
-                    return `<td>${isDoubleRole ? gameConfig.doubleMultiplier : 1}</td>`;
+                    return `<td${divClass}><span class="hit-badge ${sideClass} ${isDoubleRole ? 'hit-double' : ''}">${pts}</span></td>`;
                 }).join('');
             };
 
-            const awayCells = generateCells(row.awayArr, awaySlots);
-            const homeCells = generateCells(row.homeArr, homeSlots);
+            const awayCells = generateCells(row.awayArr, awaySlots, 'hit-away');
+            const homeCells = generateCells(row.homeArr, homeSlots, 'hit-home');
 
             html += `<tr>
-                    <td>${displaySong}</td>
-                    <td>${possName}</td>
+                    <td class="song-num">${displaySong}</td>
+                    <td><span class="poss-pill ${isAwayPoss ? 'poss-away' : 'poss-home'}">${possName}</span></td>
                     ${awayCells}
                     ${homeCells}
-                    <td>${row.result}</td>
-                    <td>${scoreAway}</td>
-                    <td>${scoreHome}</td>
+                    <td class="result-cell divider-left ${isScoringPlay ? 'result-score' : ''}">${row.result}</td>
+                    <td class="score-cell divider-left">${scoreAway}</td>
+                    <td class="score-cell">${scoreHome}</td>
                 </tr>`;
         });
 
-        html += `</tbody></table></body></html>`;
+        html += `</tbody></table></div></div></div></body></html>`;
 
         const blob  = new Blob([html], {type: "text/html"});
         const a     = document.createElement('a');
